@@ -13,9 +13,9 @@
 <body>
 <main class="wrap">
   <header class="top"><span class="wordmark">70.3 <span>TRAINING LAB</span></span><span class="private">On-device</span></header><nav class="nav" aria-label="Sections"><button data-tab="today">Today</button><button data-tab="training">Training</button><button data-tab="performance">Performance</button><button data-tab="recovery">Recovery</button><button data-tab="nutrition">Nutrition</button><button data-tab="settings">Settings</button></nav>
-<section id="today" class="panel"><h2>Today</h2><p id="todaySummary">Loading history…</p><p>Training schedule not yet connected.</p><button data-tab="training">Import workouts</button></section><div id="training">
+<section id="today" class="panel"><h2>Today</h2><p id="todaySummary">Loading history…</p><p>Your daily schedule</p><div id="dailyPlan"></div><button data-tab="training">Training plan and imports</button></section><div id="training"><section class="panel"><h2>Four-week base plan</h2><label>Start date <input id="planStart" type="date"></label><button id="generatePlan">Generate plan</button><p id="planStatus" role="status"></p><div id="planList"></div></section><section class="panel"><h2>Log workout manually</h2><form id="manualForm"><label>Date<input id="manualDate" name="date" type="date" required></label><label>Sport<select name="sport"><option>running</option><option>strength</option><option>cycling</option><option>swimming</option></select></label><label>Minutes<input name="minutes" type="number" min="1" max="600" required></label><label>Distance (mi for run/bike, yd for swim; optional)<input name="distance" type="number" min="0" step="any"></label><button type="submit">Save workout</button></form><p id="manualStatus" role="status"></p></section>
   <section class="intro" aria-labelledby="intro">
-    <p class="eyebrow">TRAINING · v0.3</p>
+    <p class="eyebrow">TRAINING · v0.4</p>
     <h1 id="intro">Ride. Swim. <em>Verify.</em></h1>
     <p>Open a Wahoo ride and a FORM swim. Compare the numbers with the original app, right on your iPhone.</p>
   </section>
@@ -33,7 +33,7 @@
     <div id="results"></div>
     <button class="clear" id="clear">Clear this session</button>
   </section>
-  <section class="panel"><h2>Training history</h2><label>Filter <select id="filter"><option value="all">All sports</option><option value="cycling">Cycling</option><option value="swimming">Swimming</option></select></label><div id="history" aria-live="polite"></div><p class="fine">Browser storage can be cleared by iOS. Export backups regularly. Clearing the session does not delete history.</p></section>
+  <section class="panel"><h2>Training history</h2><label>Filter <select id="filter"><option value="all">All sports</option><option value="cycling">Cycling</option><option value="swimming">Swimming</option><option value="running">Running</option><option value="strength">Strength</option></select></label><div id="history" aria-live="polite"></div><p class="fine">Browser storage can be cleared by iOS. Export backups regularly. Clearing the session does not delete history.</p></section>
   <details class="panel help">
     <summary>What should match?</summary>
     <p>Start with distance and timer time. Compare like with like: elapsed time may include pauses or rest, and FORM may calculate pace using a different time basis. Sample averages are labeled; a dash means the export didn’t provide the field or enough data to calculate it.</p>
