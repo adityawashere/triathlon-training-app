@@ -1,5 +1,5 @@
 import {initPlanner,renderPlanner} from './planner-ui.mjs';
-import {backupRows} from './restore.mjs';
+import {fullBackup} from './restore.mjs';
 import {saveHistory,readHistory,weekly} from './history.mjs';
 import { LIMIT, printable, clock } from './metrics.mjs';
 const $=id=>document.getElementById(id);
@@ -112,14 +112,14 @@ async function refreshHistory(){
   }catch{root.append(el('p','Local history unavailable. Keep original files.'));}
 }
 units.addEventListener('change',refreshHistory);initPlanner(refreshHistory);refreshHistory();
-$('backup').onclick=async()=>{try{const rows=await readHistory();const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,workouts:rows},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='70.3-workouts.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch{status.textContent='Backup failed.';}};
+$('backup').onclick=async()=>{try{const rows=await readHistory();const url=URL.createObjectURL(new Blob([JSON.stringify({version:2,workouts:rows,profile:JSON.parse(localStorage.getItem('triathlon-profile')||'{}'),plan:JSON.parse(localStorage.getItem('triathlon-plan-v04')||'[]')},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='70.3-full-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch{$('restoreStatus').textContent='Backup failed.';}};
 
 const tabs=['today','training','performance','recovery','nutrition','settings'];
 function showTab(t){for(const id of tabs)$(id).hidden=id!==t;for(const b of document.querySelectorAll('nav [data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===t));}
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>showTab(b.dataset.tab);showTab('today');
 $('filter').onchange=refreshHistory;
 $('restore').onclick=()=>$('restoreFile').click();
-$('restoreFile').onchange=async()=>{const f=$('restoreFile').files[0];$('restoreFile').value='';if(!f)return;try{if(f.size>25*1024*1024)throw Error('Backup too large.');const rows=backupRows(await f.text());const r=await saveHistory(rows);$('restoreStatus').textContent=`Restored ${r.saved}; duplicates ${r.duplicates}.`;await refreshHistory();}catch(e){$('restoreStatus').textContent='Restore failed: '+e.message;}};
+$('restoreFile').onchange=async()=>{const f=$('restoreFile').files[0];$('restoreFile').value='';if(!f)return;try{if(f.size>25*1024*1024)throw Error('Backup too large.');const b=fullBackup(await f.text());const replace=b.plan!==undefined&&confirm('Restore profile and training plan from backup? This replaces current profile and plan. Cancel to restore workouts only.');const r=await saveHistory(b.workouts);if(replace){localStorage.setItem('triathlon-profile',JSON.stringify(b.profile));localStorage.setItem('triathlon-plan-v04',JSON.stringify(b.plan));for(const k of ['ftp','race','goal'])$('profile').elements[k].value=b.profile[k];}$('restoreStatus').textContent=`Restored ${r.saved}; duplicates ${r.duplicates}.`;await refreshHistory();}catch(e){$('restoreStatus').textContent='Restore failed: '+e.message;}};
 try{const p=JSON.parse(localStorage.getItem('triathlon-profile')||'{}');for(const k of ['ftp','race','goal'])$('profile').elements[k].value=p[k]||'';}catch{}
 $('profile').onsubmit=e=>{e.preventDefault();try{localStorage.setItem('triathlon-profile',JSON.stringify(Object.fromEntries(new FormData(e.target))));$('profileStatus').textContent='Saved on this device.';renderPlanner().catch(()=>{});}catch{$('profileStatus').textContent='Could not save profile.';}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
