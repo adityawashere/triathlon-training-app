@@ -1,6 +1,6 @@
 // Local-only workout history. Exact normalized session identity; no fuzzy merges.
 export function identity(a) {
-  if (!a || !['cycling','swimming'].includes(a.sport) || !a.date || !Number.isFinite(Date.parse(a.date))) return null;
+  if (!a || !['cycling','swimming','running','strength'].includes(a.sport) || !a.date || !Number.isFinite(Date.parse(a.date))) return null;
   if (![a.distM,a.moving,a.elapsed].every(v=>Number.isFinite(v)&&v>=0)) return null;
   return JSON.stringify([a.sport,new Date(a.date).toISOString(),a.distM,a.moving,a.elapsed]);
 }
@@ -13,7 +13,7 @@ export function weekly(rows) {
     const d=new Date(Date.UTC(+p.year,+p.month-1,+p.day));
     d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
     const key=d.toISOString().slice(0,10);
-    if(!weeks.has(key))weeks.set(key,{week:key,cycling:{count:0,seconds:0,meters:0},swimming:{count:0,seconds:0,meters:0}});
+    if(!weeks.has(key))weeks.set(key,{week:key,cycling:{count:0,seconds:0,meters:0},swimming:{count:0,seconds:0,meters:0},running:{count:0,seconds:0,meters:0},strength:{count:0,seconds:0,meters:0}});
     const s=weeks.get(key)[a.sport];s.count++;s.seconds+=a.moving;s.meters+=a.distM;
   }
   return [...weeks.values()].sort((a,b)=>b.week.localeCompare(a.week));
