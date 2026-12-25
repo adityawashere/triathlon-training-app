@@ -1,0 +1,111 @@
+import {saveHistory,readHistory,weekly} from './history.mjs';
+import { LIMIT, printable, clock } from './metrics.mjs';
+const $=id=>document.getElementById(id);
+const files=$('files'), status=$('status'), units=$('units');
+let data=[], busy=false, worker, sequence=0;
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const isTime=t=>/^\d+:\d{2}:\d{2}$/.test(t);
+function parse(t, time) {
+  t=t.trim();
+  if(!time) return /^\d+(?:[.,]\d+)?$/.test(t)?Number(t.replace(',','.')):NaN;
+  if(!/^\d+(?::[0-5]\d){1,2}$/.test(t))return NaN;
+  return t.split(':').reduce((a,b)=>a*60+Number(b),0);
+}
+function compare(entries) {
+  const usable=entries.filter(([,v])=>v!=='—');
+  if(!usable.length) return null;
+  const d=el('details',null,'compare');d.append(el('summary','Compare with the original app'));
+  const box=el('div',null,'flex');
+  const select=el('select'), a=el('label','Metric'), b=el('label','Original app value'), input=el('input'), out=el('p',null,'delta');out.setAttribute('aria-live','polite');
+  usable.forEach(([k,v],i)=>{const o=el('option',k);o.value=i;select.append(o);});
+  a.append(select);b.append(input);box.append(a,b);d.append(box,out);
+  const update=()=>{
+    const [,v]=usable[Number(select.value)];const time=isTime(v), unit=time?'':v.split(' ').slice(1).join(' ');
+    input.placeholder=time?'e.g. 42:15':unit?'Enter '+unit:'Enter number';
+    input.inputMode=time?'text':'decimal';
+    if(!input.value.trim()){out.textContent='Imported: '+v;return;}
+    const mine=parse(v.split(' ')[0],time), original=parse(input.value,time);
+    if(!Number.isFinite(mine)||!Number.isFinite(original)){out.textContent=time?'Use mm:ss or h:mm:ss.':'Enter only the number, in '+(unit||'the displayed units')+'.';return;}
+    const diff=mine-original, abs=Math.abs(diff);
+    out.textContent=abs<1e-8?'Matches at the displayed precision.':'Imported is '+(time?clock(abs):Number(abs.toFixed(2))+(unit?' '+unit:''))+(diff>0?' higher':' lower')+'.';
+  };
+  select.addEventListener('change',()=>{input.value='';update()});input.addEventListener('input',update);update();return d;
+}
+function render(){
+  $('resultarea').hidden=!data.length;
+  const root=$('results');root.replaceChildren();
+  const us=units.value==='us';
+  for(const row of data){
+    const card=el('article',null,'activity'); const head=el('div',null,'activityhead');const title=el('h3',row.name);head.append(title);
+    if(row.error){card.append(head,el('p',row.error,'error'));root.append(card);continue;}
+    const a=row.activity;
+    head.append(el('span',row.sample?'Sample':a.sport==='cycling'?'Cycling':'Swimming',row.sample?'badge demo':'badge'));
+    card.append(head);
+    if(a.date) card.append(el('p',new Date(a.date).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}),'date'));
+    const nums=el('dl',null,'metrics');const entries=printable(a,us);
+    for(const [k,v] of entries){const m=el('div',null,'measurement');m.append(el('dt',k),el('dd',v));nums.append(m);}
+    card.append(nums,el('p',a.sport==='cycling'?a.records+' FIT samples read.':a.lengths+' length records · '+a.laps+' lap records.','fine'));
+    const c=compare(entries); if(c) card.append(c);root.append(card);
+  }
+}
+function setBusy(v){busy=v;$('choose').disabled=v;$('demo').disabled=v;}
+function work(items,sample,stamp){
+  if(!items.length){setBusy(false);render();return;}
+  worker?.terminate();
+  try {
+    worker=new Worker('./worker.js');
+    const finish=()=>{worker?.terminate();worker=undefined;setBusy(false);render();};
+    worker.onmessage=async e=>{
+      if(stamp!==sequence)return;
+      const initial=data.length;
+      data.push(...e.data.map(r=>({...r,sample})));
+      const n=data.slice(initial).filter(r=>r.activity).length;
+      status.textContent=n+' workout'+(n===1?'':'s')+' opened. '+(data.slice(initial).some(r=>r.error)?'See the file messages below.':'No files were uploaded.');
+      if(!sample){try{const r=await saveHistory(data.slice(initial));status.textContent+=` Saved ${r.saved}; duplicates ${r.duplicates}; missing identity ${r.skipped}.`;await refreshHistory();}catch{status.textContent+=' Local storage failed; keep your original files.';}}
+      if(stamp===sequence)finish();
+    };
+    worker.onerror=()=>{if(stamp!==sequence)return;status.textContent='The importer could not finish. Try one file at a time.';finish();};
+    worker.postMessage({files:items},items.map(i=>i.buffer));
+  } catch {setBusy(false);status.textContent='This browser could not start the importer. Try opening the page in Safari.';render();}
+}
+$('choose').addEventListener('click',()=>files.click());
+files.addEventListener('change',async()=>{
+  if(busy)return;
+  const sel=[...files.files]; files.value=''; if(!sel.length)return;
+  setBusy(true);status.textContent='Reading files on this device…';
+  const stamp=++sequence;
+  data=data.filter(r=>!r.sample);
+  const arr=[];
+  for(const f of sel.slice(0,4)){
+    if(stamp!==sequence)return;
+    try{
+      if(f.size<1||f.size>LIMIT)throw Error('Choose a nonempty file up to 12 MB.');
+      arr.push({name:f.name,buffer:await f.arrayBuffer()});
+    }catch{data.push({name:f.name,error:'Could not read this file. Try a fresh export up to 12 MB.'});}
+  }
+  if(stamp!==sequence)return;
+  if(sel.length>4)data.push({name:'More files selected',error:'Only the first four files were read. Import the rest separately.'});
+  if(!arr.length)status.textContent='No workout could be opened.';
+  work(arr,false,stamp);
+});
+$('demo').addEventListener('click',async()=>{
+  if(busy)return;setBusy(true);status.textContent='Opening synthetic workouts…';
+  const stamp=++sequence;
+  data=data.filter(r=>!r.sample);
+  try{
+    const list=await Promise.all(['sample-wahoo.fit','sample-form.zip'].map(async name=>{const r=await fetch(name);if(!r.ok)throw Error();return {name,buffer:await r.arrayBuffer()};}));
+    if(stamp===sequence)work(list,true,stamp);
+  }catch{if(stamp===sequence){setBusy(false);status.textContent='Sample files could not be loaded. Your own files can still be selected.';}}
+});
+$('clear').onclick=()=>{++sequence;worker?.terminate();worker=undefined;data=[];files.value='';setBusy(false);status.textContent='Session cleared.';render();$('choose').focus();};
+units.onchange=render;
+
+async function refreshHistory(){
+  const root=$('history');root.replaceChildren();
+  try{const rows=await readHistory();root.append(el('p',`${rows.length} saved workouts. Weeks start Monday (New York).`));
+  for(const w of weekly(rows)){const card=el('article',null,'activity');card.append(el('h3',w.week));for(const sport of ['cycling','swimming']){const s=w[sport];card.append(el('p',`${sport}: ${s.count} workouts · ${clock(s.seconds)} timer time · ${units.value==='us'?(sport==='cycling'?(s.meters/1609.344).toFixed(2)+' mi':Math.round(s.meters/.9144)+' yd'):(s.meters/1000).toFixed(2)+' km'}`));}root.append(card);}
+  for(const row of rows.sort((a,b)=>b.activity.date.localeCompare(a.activity.date))){root.append(el('p',`${row.activity.date.slice(0,10)} · ${row.activity.sport} · ${row.name}`));}
+  }catch{root.append(el('p','Local history unavailable. Keep original files.'));}
+}
+units.addEventListener('change',refreshHistory);refreshHistory();
+$('backup').onclick=async()=>{try{const rows=await readHistory();const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,workouts:rows},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='70.3-workouts.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch{status.textContent='Backup failed.';}};
