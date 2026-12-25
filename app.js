@@ -1,3 +1,4 @@
+import {initPlanner,renderPlanner} from './planner-ui.mjs';
 import {backupRows} from './restore.mjs';
 import {saveHistory,readHistory,weekly} from './history.mjs';
 import { LIMIT, printable, clock } from './metrics.mjs';
@@ -104,13 +105,13 @@ units.onchange=render;
 async function refreshHistory(){
   const root=$('history');root.replaceChildren();
   try{const rows=await readHistory();root.append(el('p',`${rows.length} saved workouts. Weeks start Monday (New York).`));
-  for(const w of weekly(rows)){const card=el('article',null,'activity');card.append(el('h3',w.week));for(const sport of ['cycling','swimming']){const s=w[sport];card.append(el('p',`${sport}: ${s.count} workouts · ${clock(s.seconds)} timer time · ${units.value==='us'?(sport==='cycling'?(s.meters/1609.344).toFixed(2)+' mi':Math.round(s.meters/.9144)+' yd'):(s.meters/1000).toFixed(2)+' km'}`));}root.append(card);}
+  for(const w of weekly(rows)){const card=el('article',null,'activity');card.append(el('h3',w.week));for(const sport of ['cycling','swimming','running','strength']){const s=w[sport];card.append(el('p',`${sport}: ${s.count} workouts · ${clock(s.seconds)} timer time · ${units.value==='us'?(['cycling','running'].includes(sport)?(s.meters/1609.344).toFixed(2)+' mi':Math.round(s.meters/.9144)+' yd'):(s.meters/1000).toFixed(2)+' km'}`));}root.append(card);}
   $('todaySummary').textContent=`${rows.length} saved workouts · ${clock(rows.reduce((n,r)=>n+r.activity.moving,0))} total timer time.`;
-  $('performanceSummary').textContent=`${rows.filter(r=>r.activity.sport==='cycling').length} rides · ${rows.filter(r=>r.activity.sport==='swimming').length} swims. See Training for weekly totals.`;
+  await renderPlanner();
   for(const row of rows.sort((a,b)=>b.activity.date.localeCompare(a.activity.date))){if($('filter').value!=='all'&&$('filter').value!==row.activity.sport)continue;const d=el('details',null,'activity');d.append(el('summary',`${row.activity.date.slice(0,10)} · ${row.activity.sport} · ${row.name}`));for(const [k,v] of printable(row.activity,units.value==='us'))d.append(el('p',`${k}: ${v}`));root.append(d);}
   }catch{root.append(el('p','Local history unavailable. Keep original files.'));}
 }
-units.addEventListener('change',refreshHistory);refreshHistory();
+units.addEventListener('change',refreshHistory);initPlanner(refreshHistory);refreshHistory();
 $('backup').onclick=async()=>{try{const rows=await readHistory();const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,workouts:rows},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='70.3-workouts.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch{status.textContent='Backup failed.';}};
 
 const tabs=['today','training','performance','recovery','nutrition','settings'];
@@ -120,5 +121,5 @@ $('filter').onchange=refreshHistory;
 $('restore').onclick=()=>$('restoreFile').click();
 $('restoreFile').onchange=async()=>{const f=$('restoreFile').files[0];$('restoreFile').value='';if(!f)return;try{if(f.size>25*1024*1024)throw Error('Backup too large.');const rows=backupRows(await f.text());const r=await saveHistory(rows);$('restoreStatus').textContent=`Restored ${r.saved}; duplicates ${r.duplicates}.`;await refreshHistory();}catch(e){$('restoreStatus').textContent='Restore failed: '+e.message;}};
 try{const p=JSON.parse(localStorage.getItem('triathlon-profile')||'{}');for(const k of ['ftp','race','goal'])$('profile').elements[k].value=p[k]||'';}catch{}
-$('profile').onsubmit=e=>{e.preventDefault();try{localStorage.setItem('triathlon-profile',JSON.stringify(Object.fromEntries(new FormData(e.target))));$('profileStatus').textContent='Saved on this device.';}catch{$('profileStatus').textContent='Could not save profile.';}};
+$('profile').onsubmit=e=>{e.preventDefault();try{localStorage.setItem('triathlon-profile',JSON.stringify(Object.fromEntries(new FormData(e.target))));$('profileStatus').textContent='Saved on this device.';renderPlanner().catch(()=>{});}catch{$('profileStatus').textContent='Could not save profile.';}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
