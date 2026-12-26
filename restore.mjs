@@ -1,4 +1,6 @@
 import {identity} from './history.mjs';
+import {phases,workoutKinds,localDay,planAnchor,sessionWeek} from './planner.mjs';
+import {cleanProfile,cleanFeedback,linkedIdentity} from './training-tools.mjs';
 export function backupRows(text){
  const b=JSON.parse(text); if(![1,2].includes(b?.version)||!Array.isArray(b.workouts)||b.workouts.length>50000)throw Error('Unsupported backup.');
  const fields=['distM','moving','elapsed','avgPower','maxPower','normalizedPower','avgCadence','avgSpeed','elevation','heartRate','poolLengthM','activeSwim','idleSwim','strokes','activeCount','idleCount','records','lengths','laps'];
@@ -9,12 +11,20 @@ export function fullBackup(text){
  const b=JSON.parse(text),workouts=backupRows(text);
  if(b.version===1)return {workouts};
  const p=b.profile, plan=b.plan;
- if(!p||typeof p!=='object'||Array.isArray(p)||!Array.isArray(plan)||plan.length>500)throw Error('Invalid profile or plan');
+ if(!p||typeof p!=='object'||Array.isArray(p)||!Array.isArray(plan)||plan.length>1200)throw Error('Invalid profile or plan');
  const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
- const profile={ftp:String(p.ftp??''),race:String(p.race??''),goal:String(p.goal??''),run5k:String(p.run5k??''),swim100:String(p.swim100??'')};
- if(profile.ftp&&(!Number.isFinite(+profile.ftp)||+profile.ftp<1||+profile.ftp>1000)||profile.race&&!date(profile.race)||profile.goal.length>200)throw Error('Invalid athlete profile');
- for(const [k,min,max] of [['run5k',12,120],['swim100',45,600]])if(profile[k]&&(!Number.isFinite(+profile[k])||+profile[k]<min||+profile[k]>max))throw Error('Invalid fitness benchmark');
+ if(plan.length){planAnchor(plan);if(plan.some(s=>!Number.isInteger(sessionWeek(s))||sessionWeek(s)<1||sessionWeek(s)>104))throw Error('Unsupported plan week.');}
+ const profile=cleanProfile(p);
+ const workoutIds=new Map(workouts.map(r=>[identity(r.activity),r.activity]));
+ const matches=new Set();
  const ids=new Set();
- const clean=plan.map(x=>{if(!x||typeof x.id!=='string'||x.id.length>100||ids.has(x.id)||!date(x.date)||!['cycling','swimming','running','strength'].includes(x.sport)||!Number.isFinite(x.minutes)||x.minutes<5||x.minutes>300||!['planned','completed','skipped'].includes(x.status)||typeof x.notes!=='string'||x.notes.length>1000||typeof (x.feedback??'')!=='string'||(x.feedback??'').length>300)throw Error('Invalid planned session');ids.add(x.id);return {id:x.id,date:x.date,sport:x.sport,minutes:x.minutes,status:x.status,notes:x.notes,feedback:x.feedback??'',...(x.brick===true?{brick:true}:{})};});
+ const clean=plan.map(x=>{if(!x||typeof x.id!=='string'||x.id.length>100||ids.has(x.id)||!date(x.date)||!['cycling','swimming','running','strength'].includes(x.sport)||!Number.isFinite(x.minutes)||x.minutes<5||x.minutes>300||!['planned','completed','skipped'].includes(x.status)||typeof x.notes!=='string'||x.notes.length>1000||typeof (x.feedback??'')!=='string'||(x.feedback??'').length>300)throw Error('Invalid planned session');if(x.kind!==undefined&&(!Object.hasOwn(workoutKinds,x.kind)||workoutKinds[x.kind]!==x.sport)||x.phase!==undefined&&!phases.includes(x.phase)||x.priority!==undefined&&!['essential','flexible','optional'].includes(x.priority)||x.recovery!==undefined&&typeof x.recovery!=='boolean')throw Error('Invalid structured session');for(const k of ['rpe','fatigue','soreness'])if(x[k]!==undefined&&typeof x[k]!=='number')throw Error('Invalid stored rating');const ratings=cleanFeedback(x);
+ if(x.matchedWorkoutId!==undefined){
+  const a=workoutIds.get(x.matchedWorkoutId)||linkedIdentity(x.matchedWorkoutId);
+  if(matches.has(x.matchedWorkoutId)||x.status!=='completed'||a.sport!==x.sport||localDay(new Date(a.date))!==x.date)throw Error('Invalid or duplicate workout link.');matches.add(x.matchedWorkoutId);
+ }
+ ids.add(x.id);return {id:x.id,date:x.date,sport:x.sport,minutes:x.minutes,status:x.status,notes:x.notes,...ratings,...(x.matchedWorkoutId?{matchedWorkoutId:x.matchedWorkoutId}:{}),...(x.brick===true?{brick:true}:{}),...(x.kind?{kind:x.kind}:{}),...(x.phase?{phase:x.phase}:{}),...(x.priority?{priority:x.priority}:{}),...(x.recovery===true?{recovery:true}:{})};});
  return {workouts,profile,plan:clean};
 }
+
+

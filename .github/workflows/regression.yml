@@ -5,40 +5,21 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node tests/regression.mjs
       - run: npm install --no-save playwright
-      - run: npx playwright install --with-deps chromium
-      - run: |
-          python3 -m http.server 8000 > /tmp/server.log 2>&1 &
-          node --input-type=module <<'JS'
-          import {chromium} from 'playwright';
-          import assert from 'node:assert/strict';
-          const browser=await chromium.launch();
-          const context=await browser.newContext();
-          const page=await context.newPage();
-          const errors=[];
-          page.on('pageerror',e=>errors.push(e.message));
-          await page.goto('http://localhost:8000');
-          await page.locator('nav [data-tab=training]').click();
-          await page.locator('#planStart').fill('2026-12-31');
-          await page.locator('#generatePlan').click();
-          await page.locator('#planList article').first().waitFor();
-          assert.equal(await page.locator('#planList article').count(),28);
-          await page.locator('#manualForm [name=minutes]').fill('30');
-          await page.locator('#manualForm [name=distance]').fill('3');
-          await page.locator('#manualForm button').click();
-          await page.waitForFunction(()=>document.querySelector('#manualStatus').textContent.includes('Workout saved'));
-          await page.evaluate(()=>navigator.serviceWorker.ready);
-          await page.reload();
-          await page.waitForFunction(()=>document.querySelector('#todaySummary').textContent.includes('1 saved'));
-          await context.setOffline(true);
-          await page.reload();
-          await page.waitForFunction(()=>document.querySelector('#todaySummary').textContent.includes('1 saved'));
-          assert.deepEqual(errors,[]);
-          await browser.close();
-          JS
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: node tests/browser.mjs
+        env:
+          BROWSER_ENGINE: ${{ matrix.engine }}

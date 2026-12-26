@@ -1,5 +1,7 @@
 import {initPlanner,renderPlanner} from './planner-ui.mjs';
 import {fullBackup} from './restore.mjs';
+import {loadPlan,loadProfile,saveProfile,replaceLocalState} from './storage.mjs';
+import {updateProfile} from './training-tools.mjs';
 import {saveHistory,readHistory,weekly} from './history.mjs';
 import { LIMIT, printable, clock } from './metrics.mjs';
 const $=id=>document.getElementById(id);
@@ -107,19 +109,38 @@ async function refreshHistory(){
   try{const rows=await readHistory();root.append(el('p',`${rows.length} saved workouts. Weeks start Monday (New York).`));
   for(const w of weekly(rows)){const card=el('article',null,'activity');card.append(el('h3',w.week));for(const sport of ['cycling','swimming','running','strength']){const s=w[sport];card.append(el('p',`${sport}: ${s.count} workouts · ${clock(s.seconds)} timer time · ${units.value==='us'?(['cycling','running'].includes(sport)?(s.meters/1609.344).toFixed(2)+' mi':Math.round(s.meters/.9144)+' yd'):(s.meters/1000).toFixed(2)+' km'}`));}root.append(card);}
   $('todaySummary').textContent=`${rows.length} saved workouts · ${clock(rows.reduce((n,r)=>n+r.activity.moving,0))} total timer time.`;
-  await renderPlanner();
+  await renderPlanner(rows);
   for(const row of rows.sort((a,b)=>b.activity.date.localeCompare(a.activity.date))){if($('filter').value!=='all'&&$('filter').value!==row.activity.sport)continue;const d=el('details',null,'activity');d.append(el('summary',`${row.activity.date.slice(0,10)} · ${row.activity.sport} · ${row.name}`));for(const [k,v] of printable(row.activity,units.value==='us'))d.append(el('p',`${k}: ${v}`));root.append(d);}
   }catch{root.append(el('p','Local history unavailable. Keep original files.'));}
 }
-units.addEventListener('change',refreshHistory);initPlanner(refreshHistory);refreshHistory();
-$('backup').onclick=async()=>{try{const rows=await readHistory();const url=URL.createObjectURL(new Blob([JSON.stringify({version:2,workouts:rows,profile:JSON.parse(localStorage.getItem('triathlon-profile')||'{}'),plan:JSON.parse(localStorage.getItem('triathlon-plan-v04')||'[]')},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='70.3-full-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch{$('restoreStatus').textContent='Backup failed.';}};
+units.addEventListener('change',refreshHistory);initPlanner(refreshHistory,syncProfile);refreshHistory();
+$('backup').onclick=async()=>{try{const rows=await readHistory();const url=URL.createObjectURL(new Blob([JSON.stringify({version:2,workouts:rows,profile:loadProfile(),plan:loadPlan()},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='70.3-full-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){$('restoreStatus').textContent='Backup failed: '+e.message;}};
 
 const tabs=['today','training','performance','recovery','nutrition','settings'];
 function showTab(t){for(const id of tabs)$(id).hidden=id!==t;for(const b of document.querySelectorAll('nav [data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===t));}
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>showTab(b.dataset.tab);showTab('today');
 $('filter').onchange=refreshHistory;
 $('restore').onclick=()=>$('restoreFile').click();
-$('restoreFile').onchange=async()=>{const f=$('restoreFile').files[0];$('restoreFile').value='';if(!f)return;try{if(f.size>25*1024*1024)throw Error('Backup too large.');const b=fullBackup(await f.text());const replace=b.plan!==undefined&&confirm('Restore profile and training plan from backup? This replaces current profile and plan. Cancel to restore workouts only.');const r=await saveHistory(b.workouts);if(replace){localStorage.setItem('triathlon-profile',JSON.stringify(b.profile));localStorage.setItem('triathlon-plan-v04',JSON.stringify(b.plan));for(const k of ['ftp','race','goal','run5k','swim100'])$('profile').elements[k].value=b.profile[k];}$('restoreStatus').textContent=`Restored ${r.saved}; duplicates ${r.duplicates}.`;await refreshHistory();}catch(e){$('restoreStatus').textContent='Restore failed: '+e.message;}};
-try{const p=JSON.parse(localStorage.getItem('triathlon-profile')||'{}');for(const k of ['ftp','race','goal','run5k','swim100'])$('profile').elements[k].value=p[k]||'';}catch{}
-$('profile').onsubmit=e=>{e.preventDefault();try{localStorage.setItem('triathlon-profile',JSON.stringify(Object.fromEntries(new FormData(e.target))));$('profileStatus').textContent='Saved on this device.';renderPlanner().catch(()=>{});}catch{$('profileStatus').textContent='Could not save profile.';}};
+$('restoreFile').onchange=async()=>{
+ const f=$('restoreFile').files[0];$('restoreFile').value='';if(!f)return;
+ try{
+  if(f.size>25*1024*1024)throw Error('Backup too large.');
+  const b=fullBackup(await f.text());
+  const replace=b.plan!==undefined&&confirm('Restore profile and training plan from backup? This replaces current profile and plan. Cancel to restore workouts only.');
+  const r=await saveHistory(b.workouts);
+  if(replace){try{replaceLocalState(b.profile,b.plan);}catch(e){$('restoreStatus').textContent='Workouts merged: '+r.saved+' new; profile/plan restore failed: '+e.message;await refreshHistory();return;}syncProfile();}
+  $('restoreStatus').textContent=`Restored ${r.saved}; duplicates ${r.duplicates}.`;await refreshHistory();
+ }catch(e){$('restoreStatus').textContent='Restore failed: '+e.message;}
+};
+function syncProfile(){
+ try{const p=loadProfile();for(const e of $('profile').elements)if(e.name)e.value=p[e.name]??'';}
+ catch(e){$('profileStatus').textContent=e.message;}
+}
+syncProfile();
+$('profile').onsubmit=async e=>{
+ e.preventDefault();
+ try{const p=updateProfile(loadProfile(),Object.fromEntries(new FormData(e.target)));saveProfile(p);$('profileStatus').textContent='Saved on this device.';await renderPlanner();}
+ catch(err){$('profileStatus').textContent='Could not save profile: '+err.message;}
+};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
