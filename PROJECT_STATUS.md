@@ -1,5 +1,14 @@
-# Project status — 0.4.2-A/B development branch
+# Project status — v0.4.2
 
+## Current release — December 26, 2026
+- Production: **v0.4.2**, merged via [PR #3](https://github.com/adityawashere/triathlon-training-app/pull/3) at application commit `cd5bb6e496560faa7bff364fee9bf6dc34e1c052`.
+- Final pre-merge Chromium/WebKit validation [52025244462](https://github.com/adityawashere/triathlon-training-app/actions/runs/52025244462): passed. Post-merge regression [52027243631](https://github.com/adityawashere/triathlon-training-app/actions/runs/52027243631): passed. GitHub Pages deployment [52027242738](https://github.com/adityawashere/triathlon-training-app/actions/runs/52027242738): passed.
+- [Live app](https://adityawashere.github.io/triathlon-training-app/) independently opened and verified showing v0.4.2 and the new training interface.
+- Physical iPhone acceptance is pending: follow [IPHONE_ACCEPTANCE.md](IPHONE_ACCEPTANCE.md) on the existing app without deleting browser storage, reinstalling, or restoring an old backup merely to update. Synthetic upgrade and restore tests passed; actual personal records have not been accessed or verified remotely.
+- Additional expenditure: $0. No v0.5 work begun. Calendar availability, recovery adaptation and further integrations remain future work.
+
+## Historical development notes
+The following records describe the previous development and release-candidate milestones, not the current production status.
 Production: v0.4.1; no deployment or v0.5 work authorized for this milestone.
 
 ## Implementation
