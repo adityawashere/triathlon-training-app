@@ -1,6 +1,19 @@
 import {identity} from './history.mjs';
 export function backupRows(text){
- const b=JSON.parse(text); if(b?.version!==1||!Array.isArray(b.workouts)||b.workouts.length>50000)throw Error('Unsupported backup.');
+ const b=JSON.parse(text); if(![1,2].includes(b?.version)||!Array.isArray(b.workouts)||b.workouts.length>50000)throw Error('Unsupported backup.');
  const fields=['distM','moving','elapsed','avgPower','maxPower','normalizedPower','avgCadence','avgSpeed','elevation','heartRate','poolLengthM','activeSwim','idleSwim','strokes','activeCount','idleCount','records','lengths','laps'];
  return b.workouts.map(r=>{if(!r||typeof r.name!=='string'||!identity(r.activity))throw Error('Invalid workout in backup. Nothing restored.');const a=r.activity;const activity={sport:a.sport,date:new Date(a.date).toISOString()};for(const k of fields)if(typeof a[k]==='number'&&Number.isFinite(a[k])&&a[k]>=0)activity[k]=a[k];for(const k of ['powerFromSamples','cadenceFromSamples'])activity[k]=a[k]===true; if(['yd','m'].includes(a.poolUnit))activity.poolUnit=a.poolUnit;return {name:r.name.slice(0,512),activity};});
+}
+
+export function fullBackup(text){
+ const b=JSON.parse(text),workouts=backupRows(text);
+ if(b.version===1)return {workouts};
+ const p=b.profile, plan=b.plan;
+ if(!p||typeof p!=='object'||Array.isArray(p)||!Array.isArray(plan)||plan.length>500)throw Error('Invalid profile or plan');
+ const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
+ const profile={ftp:String(p.ftp??''),race:String(p.race??''),goal:String(p.goal??'')};
+ if(profile.ftp&&(!Number.isFinite(+profile.ftp)||+profile.ftp<1||+profile.ftp>1000)||profile.race&&!date(profile.race)||profile.goal.length>200)throw Error('Invalid athlete profile');
+ const ids=new Set();
+ const clean=plan.map(x=>{if(!x||typeof x.id!=='string'||x.id.length>100||ids.has(x.id)||!date(x.date)||!['cycling','swimming','running','strength'].includes(x.sport)||!Number.isFinite(x.minutes)||x.minutes<5||x.minutes>300||!['planned','completed','skipped'].includes(x.status)||typeof x.notes!=='string'||x.notes.length>1000||typeof (x.feedback??'')!=='string'||(x.feedback??'').length>300)throw Error('Invalid planned session');ids.add(x.id);return {id:x.id,date:x.date,sport:x.sport,minutes:x.minutes,status:x.status,notes:x.notes,feedback:x.feedback??''};});
+ return {workouts,profile,plan:clean};
 }
