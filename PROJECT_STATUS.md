@@ -18,11 +18,11 @@ Production: v0.4.1; no deployment or v0.5 work authorized for this milestone.
 ## Validation
 - Executed existing Node regression suite before implementation: passed.
 - Executed expanded Node regression suite: passed 49-week synthetic full plan, 368 sessions, 1,472 prescription cases, short/long race horizons, legacy plan preservation and full backup restoration.
-- GitHub Actions browser test exercises upgrade from the production v0.4.1 commit, synthetic FIT and ZIP imports and duplicate detection, workout history and profile preservation, block extension, offline persistence and backup restoration into a fresh browser context. Verify the run for the exact branch commit; CI result is not by itself an iPhone acceptance test.
+- GitHub Actions passed on code commit `8d32db0d2f1852928e692d7ac58dc954c5e8188a`: [run 52018390688](https://github.com/adityawashere/triathlon-training-app/actions/runs/52018390688). Verified job logs show synthetic FIT and ZIP import, duplicate prevention, real service-worker upgrade from production v0.4.1, original 28 plan records and profile retained, new block generated, performance/details visible, offline extension and full backup, fresh-profile restoration, and zero page errors. Earlier browser run 52018109015 timed out during the worker switch; test synchronization was corrected to wait for controller replacement and activation. Real iPhone acceptance remains pending.
 
 ## Limitations and next milestone
 - Volume is a heuristic provisional progression capped at 10 hours/week, not an autonomous readiness-based engine. Review recent training and recovery before progressing; missed sessions do not automatically trigger catch-up.
 - For a very short race horizon, preserve the initial block and display a warning rather than imply full race preparation. Post-race recovery guidance is advisory, not a generated post-race training plan.
 - Calendar/recovery automation, dated threshold history, wearable readiness and advanced schedule optimization are not part of these milestones.
 - Existing importer and no-subscription on-device architecture preserved. Additional expenditure: $0.
-- No production merge performed. Real iPhone upgrade and acceptance testing remain required before marking the full release complete.
+- No production merge performed; main was verified unchanged at `5f8a2dbe08489e70721febe5d2bfa420bcf454e7`. Real iPhone upgrade and acceptance testing remain required before marking the full release complete.
