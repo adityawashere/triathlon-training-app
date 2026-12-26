@@ -19,3 +19,9 @@ assert.throws(()=>fullBackup(JSON.stringify({...b,plan:[{...p[0],minutes:0}]})))
 assert.throws(()=>fullBackup(JSON.stringify({...b,plan:[p[0],p[0]]})));
 assert.equal(printable({...a,sport:'running',distM:4828.032}).at(-1)[1],'0:10:00');
 console.log('Regression assertions passed');
+
+import {prescribe,assessments} from '../coaching.mjs';
+for(const s of p){const q=prescribe(s,{ftp:150,run5k:27,swim100:150});assert.ok(q.steps.length>=3);assert.ok(q.objective&&q.alternative);assert.ok(!JSON.stringify(q).includes('NaN'));if(s.sport==='cycling')assert.equal(q.steps.reduce((a,t)=>a+Number(t.match(/^\d+/)[0]),0),s.minutes);}
+assert.equal(p.filter(s=>s.brick).length,1);
+assert.equal(fullBackup(JSON.stringify(b)).plan.filter(s=>s.brick).length,1);
+assert.equal(assessments.length,3);
