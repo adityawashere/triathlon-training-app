@@ -3,3 +3,33 @@
 [hidden]{display:none!important}.nav{display:flex;gap:6px;overflow-x:auto;padding:12px 0;margin-bottom:12px}.nav button{flex:0 0 auto}.nav button[aria-pressed=true]{background:var(--accent);color:white}#profile{display:grid;gap:10px}#profile label{display:grid;gap:4px}summary{overflow-wrap:anywhere;cursor:pointer}
 
 #manualForm,#profile{display:grid;gap:12px}#manualForm label,#profile label{display:grid;gap:5px}#manualForm input,#manualForm select,#profile input{width:100%;box-sizing:border-box}#planList article details{margin:0}#planList article input{display:block;max-width:100%;margin:8px 0}#planList article button{margin:4px}#raceRoadmap p{font-size:.9rem}
+
+
+/* Mobile-first training UI: readable timelines, clear separation of planning and feedback. */
+.wrap{padding-top:max(18px,env(safe-area-inset-top));padding-bottom:max(28px,env(safe-area-inset-bottom));}
+.top{gap:6px;align-items:center;padding-bottom:12px}.wordmark{font-size:1.3rem}.wordmark span{font-size:.72rem}.private{white-space:nowrap;font-size:.72rem;padding:6px 8px}
+.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible;padding:10px 0;margin-bottom:8px}.nav button{padding:9px 4px;font-size:.85rem;min-width:0}
+#training>.panel{margin-bottom:16px}.panel{padding:clamp(13px,3vw,24px);border-radius:16px}
+#planSetup,#assessmentPanel,#training>.panel>details{border-top:1px solid var(--rule);padding:10px 0;margin-top:10px}
+#planSetup label,#planBlockLabel{display:grid;gap:5px;margin:12px 0}#planSetup input,#planBlock{width:100%;min-width:0}
+#extendPlan{width:100%;margin-top:12px}#planStatus{font-size:.92rem;margin-top:10px}
+.week{border-top:1px solid var(--rule);margin-top:10px;padding:9px 0}.week>summary,#assessmentPanel>summary{font-weight:750;min-height:44px;padding:10px 0}
+.workout-card{padding:12px;margin:8px 0;border-radius:13px;border-left:4px solid var(--sport,#718780);box-shadow:none;scroll-margin-top:8px}
+.workout-card summary{font-size:.88rem;line-height:1.55;min-height:44px;padding:8px 0;overflow-wrap:anywhere}.workout-card h4,.today-workout h3{margin:10px 0 6px;line-height:1.35}
+[data-sport=cycling]{--sport:#a35b17}[data-sport=running]{--sport:#286a43}[data-sport=swimming]{--sport:#176d9c}[data-sport=strength]{--sport:#76539c}
+.sport-tag{display:inline-block;color:var(--sport,#425952);font-weight:800;font-size:.83rem;margin-right:7px}
+.today-workout{border-left:4px solid var(--sport);padding:14px;border-radius:13px}
+.weekly-progress{background:#edf5ef;border:1px solid #cbdad3;padding:12px;border-radius:12px;margin:12px 0 15px}.week-stats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.week-stats>div{background:#f5f8f5;flex:1 1 65px;min-width:0;padding:8px;border-radius:8px}.week-stats strong,.week-stats span{display:block}.week-stats strong{font-size:.95rem;font-variant-numeric:tabular-nums}.week-stats span{font-size:.72rem;color:var(--muted);margin-top:3px}
+progress{width:100%;height:10px;accent-color:var(--accent)}
+.interval-timeline{display:flex;gap:1px;overflow:hidden;border:1px solid var(--rule);height:22px;border-radius:5px;background:#edf2ee;margin:11px 0 6px}
+.interval{flex-basis:0;min-width:0;display:block}.interval.warmup{background:#8db3a6}.interval.work{background:#17634a}.interval.recovery{background:#dce6df}.interval.cooldown{background:#9fafd2}.interval.drill{background:#4b91bd}.interval.strength{background:#8660a0}.interval.buffer{background:#f2e6c9}
+.interval-legend{display:flex;flex-wrap:wrap;gap:5px 10px;margin-bottom:12px;font-size:.74rem;color:var(--muted)}.interval-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.workout-steps{padding-left:20px;font-size:.91rem;line-height:1.5;margin:10px 0}.workout-steps li{padding-bottom:5px}
+.editor{border-top:1px solid var(--rule);margin-top:12px;padding-top:9px;display:grid;gap:7px}.editor h4{margin:0}.editor label,.stacked label{display:grid;gap:4px;color:var(--muted);font-size:.85rem}
+.editor input,.editor select,.stacked input,.stacked select,#profile input{width:100%;max-width:100%;margin:0!important;min-width:0}
+.workout-actions,.schedule-options{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.schedule-options p{flex-basis:100%;margin:0}
+#planList article button{margin:0;max-width:100%;font-size:.86rem;white-space:normal;padding:8px 10px;min-height:44px}
+.stacked{display:grid;gap:9px;margin:12px 0 16px;padding:10px;background:#f4f8f4;border-radius:12px}
+.zone-card{border:1px solid var(--rule);padding:10px;border-radius:9px;margin:8px 0}.zone-card h4{margin:0 0 4px}.zone-list{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px;margin:10px 0 0;font-size:.82rem}.zone-list dd{margin:0;font-weight:650;text-align:right;overflow-wrap:anywhere}
+@media(min-width:650px){.nav{grid-template-columns:repeat(6,minmax(0,1fr))}.nav button{font-size:1rem}.workout-card{padding:16px}.editor{grid-template-columns:repeat(2,minmax(0,1fr))}.editor h4,.editor>p,.editor>.schedule-options,.editor>button{grid-column:1/-1}}

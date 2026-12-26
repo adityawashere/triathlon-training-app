@@ -124,3 +124,76 @@ for(const offset of [28,29,35,36,42,43,44,55,83,100,150,200,300,728]){
  assert.ok(rr.slice(4).every(w=>w.minutes===plan.filter(s=>sessionWeek(s)===w.week).reduce((acc,s)=>acc+s.minutes,0)));
 }
 console.log('v0.4.2-A/B regression passed: '+road.length+' weeks, '+extended.length+' sessions, '+checked+' prescription cases, full backup and short/long calendar boundaries.');
+
+
+// v0.4.2 C–F — synthetic assessment, date/zone, scheduling, explicit matching,
+// feedback, duration visualization and backwards-compatible backup cases.
+import {assessmentResult,recordAssessment,profileForDate,benchmarkAge,trainingZones,updateProfile,movePlan,scheduleOptions,matchCandidates,linkWorkout,timeline,cleanFeedback,linkedIdentity} from '../training-tools.mjs';
+import {loadPlan,loadProfile,replaceLocalState,PLAN_KEY,PROFILE_KEY} from '../storage.mjs';
+const now='2028-03-01';
+const ftpResult=assessmentResult({method:'20-minute-estimate',date:'2028-02-20',watts:'210'},now);
+assert.equal(ftpResult.value,200);
+const cssResult=assessmentResult({method:'400-200-css',date:'2028-02-20',time400:'8:30',time200:'4:00'},now);
+assert.equal(cssResult.value,135);
+assert.equal(assessmentResult({method:'measured-5k',date:'2028-02-20',time:'28:30'},now).value,28.5);
+assert.throws(()=>assessmentResult({method:'direct-ftp',date:'2028-03-02',watts:'200'},now));
+assert.throws(()=>assessmentResult({method:'400-200-css',date:now,time400:'7:30',time200:'4:00'},now));
+assert.throws(()=>assessmentResult({method:'measured-5k',date:now,time:'28:99'},now));
+let prof=recordAssessment(syntheticProfile,ftpResult).profile;
+assert.equal(prof.ftp,'200');assert.equal(prof.ftpDate,'2028-02-20');
+assert.equal(prof.benchmarks[0].date,'');assert.equal(prof.benchmarks[0].value,167);
+assert.equal(profileForDate(prof,'2028-02-19').ftp,'167');
+assert.equal(profileForDate(prof,'2028-02-20').ftp,'200');
+assert.equal(recordAssessment(prof,assessmentResult({method:'direct-ftp',date:'2028-02-05',watts:'190'},now)).applied,false);
+prof=recordAssessment(prof,cssResult).profile;
+assert.equal(prof.swim100,syntheticProfile.swim100);assert.equal(prof.css100,'135');
+assert.ok(trainingZones(prof,now).some(z=>z.zones.some(q=>q[1]==='110–144 W')));
+assert.match(benchmarkAge(prof,'ftp','2028-09-01'),/older than 90/);
+assert.equal(benchmarkAge(syntheticProfile,'ftp',now),'Date unknown — provisional');
+const cssSession={...extended.find(x=>x.kind==='swim-threshold'),date:'2028-03-01'};
+assert.match(prescribe(cssSession,prof).targetBasis,/estimated CSS 2:15/);
+assert.throws(()=>updateProfile(prof,{ftpDate:'2028-03-02'},now));
+const edited=updateProfile(prof,{run5k:'28.5',run5kDate:'2028-02-21'},now);
+assert.equal(edited.run5k,'28.5');assert.ok(edited.benchmarks.some(r=>r.type==='run5k'&&r.value===28.5));
+assert.equal(profileForDate(edited,'2028-02-01').run5k,'29');
+const oldPlan=makePlan(start),oldSnapshot=JSON.stringify(oldPlan);
+const brick=oldPlan.find(x=>x.brick),partner=oldPlan.find(x=>x.sport==='cycling'&&x.date===brick.date);
+const moved=movePlan(oldPlan,brick.id,dayAdd(brick.date,1),brick.minutes,race,{today:start});
+assert.equal(JSON.stringify(oldPlan),oldSnapshot);
+assert.ok(moved.moved.includes(partner.id));assert.equal(moved.plan.find(x=>x.id===partner.id).date,dayAdd(brick.date,1));assert.equal(moved.plan.length,oldPlan.length);
+assert.throws(()=>movePlan(oldPlan,brick.id,race,brick.minutes,race,{today:start}));
+assert.throws(()=>movePlan(oldPlan,brick.id,dayAdd(start,-1),brick.minutes,race,{today:start}));
+assert.throws(()=>movePlan([{...oldPlan[0],status:'completed'}],oldPlan[0].id,oldPlan[0].date,40,race));
+assert.ok(movePlan(oldPlan,oldPlan[0].id,oldPlan[0].date,60,race).warnings.some(w=>w.includes('increases')));
+assert.ok(scheduleOptions(oldPlan,oldPlan[3],race,start).length<=3);
+const matchSession=oldPlan[0],activity={sport:matchSession.sport,date:matchSession.date+'T17:00:00Z',moving:2100,elapsed:2200,distM:12500};
+const matchRows=[{name:'Synthetic match',activity},{name:'Wrong sport',activity:{...activity,sport:'running'}},{name:'Wrong date',activity:{...activity,date:dayAdd(matchSession.date,1)+'T17:00:00Z'}}];
+assert.equal(matchCandidates(oldPlan,matchSession,matchRows,now).length,1);
+assert.equal(matchCandidates(oldPlan,matchSession,matchRows,dayAdd(matchSession.date,-1)).length,0);
+const linked=linkWorkout(oldPlan,matchSession.id,identity(activity),matchRows,now);
+assert.equal(linked[0].status,'completed');assert.equal(linked[0].matchedWorkoutId,identity(activity));
+assert.throws(()=>linkWorkout([...linked,{...matchSession,id:start+'-0-99'}],start+'-0-99',identity(activity),matchRows,now));
+assert.deepEqual(linkedIdentity(identity(activity)),{...activity,date:new Date(activity.date).toISOString()});
+const feedback=cleanFeedback({rpe:'5',fatigue:'2',soreness:'3',feedback:'Synthetic feedback'});
+assert.deepEqual(feedback,{rpe:5,fatigue:2,soreness:3,feedback:'Synthetic feedback'});
+assert.throws(()=>cleanFeedback({rpe:'11'}));
+const linkedFeedback=linked.map((x,i)=>i?x:{...x,...feedback});
+const newBackup={version:2,workouts:matchRows,profile:edited,plan:linkedFeedback};
+const restored=fullBackup(JSON.stringify(newBackup));
+assert.equal(restored.plan[0].matchedWorkoutId,identity(activity));assert.equal(restored.plan[0].rpe,5);assert.equal(restored.profile.css100,'135');
+assert.deepEqual(restored.profile.benchmarks,edited.benchmarks);
+assert.equal(fullBackup(JSON.stringify({...newBackup,workouts:[]})).plan[0].matchedWorkoutId,identity(activity)); // orphan link remains explicit
+assert.throws(()=>fullBackup(JSON.stringify({...newBackup,plan:[{...linkedFeedback[0],matchedWorkoutId:'bad'}]})));
+assert.throws(()=>fullBackup(JSON.stringify({...newBackup,plan:[{...linkedFeedback[0],rpe:11}]})));
+assert.throws(()=>fullBackup(JSON.stringify({...newBackup,plan:[linkedFeedback[0],{...linkedFeedback[0],id:start+'-0-99'}]})));
+for(const s of extended){const q=prescribe(s,edited),spans=timeline(q,s.minutes);assert.equal(spans.reduce((n,x)=>n+x.seconds,0),s.minutes*60);assert.ok(spans.every(x=>x.seconds>0));}
+// Simulated local storage failure: preserve existing values rather than silently reset.
+const mem=new Map([[PROFILE_KEY,JSON.stringify(syntheticProfile)],[PLAN_KEY,oldSnapshot]]);
+let failNext=false;
+globalThis.localStorage={getItem:k=>mem.get(k)??null,setItem(k,v){if(k===PLAN_KEY&&failNext){failNext=false;throw Error('quota');}mem.set(k,v);},removeItem:k=>mem.delete(k)};
+assert.equal(loadPlan().length,28);assert.equal(loadProfile().ftp,'167');
+failNext=true;assert.throws(()=>replaceLocalState(edited,linkedFeedback));
+assert.equal(mem.get(PLAN_KEY),oldSnapshot);assert.equal(mem.get(PROFILE_KEY),JSON.stringify(syntheticProfile));
+mem.set(PLAN_KEY,'not-json');assert.throws(()=>loadPlan());assert.equal(mem.get(PLAN_KEY),'not-json');
+delete globalThis.localStorage;
+console.log('v0.4.2 C–F regression passed: assessment/history, date-aware zones, scheduling and brick protection, matching, feedback, duration visualization, backup and quota rollback.');

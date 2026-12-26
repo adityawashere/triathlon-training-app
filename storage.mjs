@@ -1,0 +1,27 @@
+// Keep original localStorage keys. Never replace unreadable values with empty data.
+import {cleanProfile,isDate} from './training-tools.mjs';
+import {planAnchor,sports,sessionWeek} from './planner.mjs';
+export const PLAN_KEY='triathlon-plan-v04',PROFILE_KEY='triathlon-profile';
+function read(key,fallback){
+ try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw);}
+ catch{throw Error('Saved local data could not be read. Nothing was erased; keep your existing backups.');}
+}
+export function loadPlan(){
+ const p=read(PLAN_KEY,[]);
+ if(!Array.isArray(p)||p.some(x=>!x||typeof x.id!=='string'||!isDate(x.date)||!sports.includes(x.sport)||!Number.isFinite(x.minutes)||x.minutes<5||x.minutes>300||!['planned','completed','skipped'].includes(x.status)||!Number.isInteger(sessionWeek(x))||sessionWeek(x)<1||sessionWeek(x)>104)||new Set(p.map(x=>x.id)).size!==p.length)throw Error('Saved plan could not be read. Nothing was erased.');
+ if(p.length)planAnchor(p);
+ return p;
+}
+export function loadProfile(){return cleanProfile(read(PROFILE_KEY,{}));}
+export function savePlan(p){localStorage.setItem(PLAN_KEY,JSON.stringify(p));}
+export function saveProfile(p){localStorage.setItem(PROFILE_KEY,JSON.stringify(cleanProfile(p)));}
+// localStorage has no cross-key transaction; restore previous values if a write fails.
+export function replaceLocalState(profile,plan){
+ const previousProfile=localStorage.getItem(PROFILE_KEY),previousPlan=localStorage.getItem(PLAN_KEY);
+ try{saveProfile(profile);savePlan(plan);}
+ catch(e){
+  try{for(const [key,val] of [[PROFILE_KEY,previousProfile],[PLAN_KEY,previousPlan]]){if(val===null)localStorage.removeItem(key);else localStorage.setItem(key,val);}}
+  catch{throw Error('Device storage could not roll back the profile/plan. Keep the backup and retry restore after freeing space.');}
+  throw Error('Profile and plan were not replaced. Free device storage and retry.');
+ }
+}

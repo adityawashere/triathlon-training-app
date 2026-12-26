@@ -26,3 +26,15 @@ Production: v0.4.1; no deployment or v0.5 work authorized for this milestone.
 - Calendar/recovery automation, dated threshold history, wearable readiness and advanced schedule optimization are not part of these milestones.
 - Existing importer and no-subscription on-device architecture preserved. Additional expenditure: $0.
 - No production merge performed; main was verified unchanged at `5f8a2dbe08489e70721febe5d2bfa420bcf454e7`. Real iPhone upgrade and acceptance testing remain required before marking the full release complete.
+
+
+## v0.4.2-C–F release candidate
+- Guided assessment entry: documented tested FTP, optional 20-minute estimate (95% of measured mean), measured 5K, easy swim pace, and 400/200 yd CSS. User confirms new results before applying; backdated results retain newer targets. Dates are optional for legacy values and explicitly shown as unknown. Dated history and effort-based targets remain local.
+- Date-aware prescriptions avoid applying a later assessment to an older workout. Cycling wattage and running pace ranges are provisional training guidance; swim CSS is kept distinct from easy pace.
+- iPhone-oriented layout: compact navigation, weekly planned/logged/completed summary, chronological sessions and per-discipline totals, accessible interval bars including swim rests and buffer, and per-workout schedule/feedback controls.
+- Move or shorten planned sessions, show ranked nearby dates based only on saved training, warn about collisions, demanding sessions and duration increases, and move a same-day brick pair together. Do not move completed/skipped workouts without resetting. Calendar optimization remains a later integration.
+- Optional RPE (1–10), fatigue/soreness (1–5), notes, and explicitly confirmed same-day/same-sport saved-workout matching. One imported identity may link to at most one planned session. Unlink/reset do not delete history.
+- Original IndexedDB and localStorage keys retained. Optional profile fields: dated benchmark values, CSS, benchmark history. Optional plan fields: RPE/fatigue/soreness and matchedWorkoutId (exact identity). v1/v2 backups remain readable; v2 full backups preserve these fields. When restoring profile and plan, roll back the previous localStorage values on a failed write; history merges separately. A missing referenced workout is shown as unavailable and its valid identity retained. Unsupported or damaged local data is not silently reset.
+- Local Node regression passed both original A/B cases and additional C–F formula, dated-history, scheduling, pairing, matching, timeline, backup and simulated quota-rollback assertions.
+- Release validation runs real browser upgrade tests on Chromium and WebKit, with synthetic fixtures only. CI results and real iPhone acceptance remain release gates.
+- Production remains v0.4.1; no v0.5 work, paid service, new account or real athlete data added to public source. Real iPhone acceptance is required after authorized deployment.

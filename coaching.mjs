@@ -1,3 +1,4 @@
+import {profileForDate,benchmarkAge} from './training-tools.mjs';
 // Structured prescriptions use only the benchmarks entered locally by the athlete.
 // All intensity ranges are estimates, not measured thresholds or a race-power test.
 const pace=v=>Math.floor(Math.round(v)/60)+':'+String(Math.round(v)%60).padStart(2,'0');
@@ -61,7 +62,7 @@ function run(s,run5k,easy){
 function swimSet(type,repeats,yards,secPer100,restSeconds,text){
  return {type,repeats,yards,restSeconds,paceSeconds:secPer100,estimatedSeconds:Math.ceil(repeats*(yards*secPer100/100+restSeconds)),text};
 }
-function swim(s,reference,easy){
+function swim(s,reference,easy,css=0){
  const n=s.minutes,k=kindOf(s);
  const technique=k==='swim-technique',threshold=k==='swim-threshold'&&!easy,race=k==='swim-race'&&!easy;
  const title=technique?'Technique and breathing':threshold?'Controlled swim intervals':race?'Race-specific aerobic swim':'Aerobic freestyle repeats';
@@ -73,7 +74,7 @@ function swim(s,reference,easy){
  }
  const limit=n*60, budget=Math.floor(limit*.92), ref=reference;
  // The easy pace is not CSS. Use it for duration budgeting, with a margin for drills/rest.
- const drillPace=ref+45, workPace=ref+(easy?10:threshold?-5:0);
+ const drillPace=ref+45, workPace=threshold&&css?Math.max(css+8,45):ref+(easy?10:threshold?-5:0);
  let warm=swimSet('warmup',1,ref>300?25:50,ref+10,20,'easy warm-up');
  let drill=technique?swimSet('drill',2,25,drillPace,20,'side-kick with fins if helpful or fingertip drag; normal breathing'):swimSet('drill',1,25,drillPace,20,race?'relaxed sighting practice in a clear lane':'relaxed stroke and breathing drill');
  let cool=swimSet('cooldown',1,ref>300?25:50,ref+15,0,'easy cool-down');
@@ -90,7 +91,7 @@ function swim(s,reference,easy){
  const main=swimSet('work',reps,size,workPace,rest,threshold?'controlled freestyle RPE 5–6/10; even splits':race?'steady race-practice RPE 3–4/10; no breath holding':'relaxed freestyle RPE 3–4/10');
  const segments=[warm,...(drill?[drill]:[]),main,cool],estimatedSeconds=segments.reduce((a,x)=>a+x.estimatedSeconds,0);
  const distanceYards=segments.reduce((a,x)=>a+x.repeats*x.yards,0);
- return {title,objective,segments,distanceYards,estimatedSeconds,steps:segments.map(x=>x.repeats+' × '+x.yards+' yd '+x.text+(x.restSeconds?' · '+x.restSeconds+' sec rest after each':'')+(x.type==='work'?' · approx. '+pace(x.paceSeconds)+' /100 yd (effort first)':'')),alternative:alt,targetBasis:'Easy swim benchmark '+pace(reference)+' /100 yd; not CSS. '+distanceYards+' yd estimated in '+Math.ceil(estimatedSeconds/60)+' min including rests; remaining time is a buffer. Stop at '+n+' min.'};
+ return {title,objective,segments,distanceYards,estimatedSeconds,steps:segments.map(x=>x.repeats+' × '+x.yards+' yd '+x.text+(x.restSeconds?' · '+x.restSeconds+' sec rest after each':'')+(x.type==='work'?' · approx. '+pace(x.paceSeconds)+' /100 yd (effort first)':'')),alternative:alt,targetBasis:'Easy swim benchmark '+pace(reference)+' /100 yd; not CSS. '+(threshold&&css?'Controlled repeats based on estimated CSS '+pace(css)+' /100 yd + 8 seconds; effort first. ':'')+distanceYards+' yd estimated in '+Math.ceil(estimatedSeconds/60)+' min including rests; remaining time is a buffer. Stop at '+n+' min.'};
 }
 function strength(s,easy){
  const n=s.minutes,warm=Math.min(5,Math.floor(n/4)),cool=Math.min(3,Math.floor(n/5)),main=n-warm-cool,maintenance=kindOf(s)==='strength-maintenance';
@@ -104,16 +105,20 @@ function strength(s,easy){
  ],alternate(n,'bodyweight squat, hip hinge, calf raise and dead bug'),{targetBasis:'Choose a controlled load that leaves 2–3 repetitions in reserve. If all sets were controlled and recovery was good, consider a small load increase next time, not extra sets.'});
 }
 export function prescribe(s,p={}){
- const n=s.minutes,ftp=benchmark(p.ftp,1,1000),run5k=benchmark(p.run5k,12,120),reference=benchmark(p.swim100,45,600);
+ p=profileForDate(p,s.date);
+ const n=s.minutes,ftp=benchmark(p.ftp,1,1000),run5k=benchmark(p.run5k,12,120),reference=benchmark(p.swim100,45,600),css=benchmark(p.css100,45,600);
  const easy=s.recovery===true||s.phase==='Taper'||(!s.kind&&Number(s.id.split('-').at(-2))===3);
  if(n<15&&!(s.brick&&s.sport==='running'))return timed('Short recovery '+s.sport,'Maintain consistency without forcing volume.',[minutesStep(n,'recovery','very easy; stop if uncomfortable.')],'Rest instead.');
- if(s.sport==='cycling')return bike(s,ftp,easy);
- if(s.sport==='running')return run(s,run5k,easy);
- if(s.sport==='swimming')return swim(s,reference,easy);
- return strength(s,easy);
+ let q,type;
+ if(s.sport==='cycling'){q=bike(s,ftp,easy);type='ftp';}
+ else if(s.sport==='running'){q=run(s,run5k,easy);type='run5k';}
+ else if(s.sport==='swimming'){q=swim(s,reference,easy,css);type='swim100';}
+ else return strength(s,easy);
+ q.targetBasis+=(p[type]?' Benchmark: '+benchmarkAge(p,type,s.date)+'.':'');return q;
 }
 export const assessments=[
  {sport:'cycling',title:'FTP assessment',instructions:'After several consistent weeks, use a familiar validated ramp or 20-minute protocol when rested. Do not combine with another hard session.'},
  {sport:'running',title:'5K benchmark',instructions:'Use a recent measured 5K or repeat when rested after building consistency.'},
  {sport:'swimming',title:'CSS assessment',instructions:'When comfortable swimming continuously, record rested 400 yd and 200 yd time trials; CSS seconds per 100 yd = (400 time − 200 time)/2.'}
 ];
+

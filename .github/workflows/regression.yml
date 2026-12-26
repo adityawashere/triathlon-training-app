@@ -5,6 +5,11 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -14,5 +19,7 @@ jobs:
           node-version: '22'
       - run: node tests/regression.mjs
       - run: npm install --no-save playwright
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: node tests/browser.mjs
+        env:
+          BROWSER_ENGINE: ${{ matrix.engine }}
