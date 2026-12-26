@@ -1,3 +1,4 @@
+import {prescribe,assessments} from './coaching.mjs';
 import {makePlan,localDay,dayAdd,adherence,summarize,sports} from './planner.mjs';
 import {readHistory,saveHistory} from './history.mjs';
 import {clock,printable} from './metrics.mjs';
@@ -10,14 +11,14 @@ function action(t,fn){const b=node('button',t);b.type='button';b.onclick=async()
 export async function renderPlanner(){
  const p=load(), today=localDay(), root=$('planList');root.replaceChildren();
  const a=adherence(p);$('planStatus').textContent=p.length?a.completed+' / '+a.planned+' sessions marked complete; '+a.skipped+' skipped.':'Create your first four-week block.';
- const daily=$('dailyPlan');daily.replaceChildren();
+ const assessment=$('assessments');assessment.replaceChildren();for(const a of assessments)assessment.append(node('p',a.title+': '+a.instructions));const daily=$('dailyPlan');daily.replaceChildren();
  const profile=JSON.parse(localStorage.getItem('triathlon-profile')||'{}');
  if(profile.race){const days=Math.round((Date.parse(profile.race)-Date.parse(today))/86400000);daily.append(node('p',days>=0?days+' days to race':'Race date has passed'));}
- for(const x of p.filter(x=>x.date===today))daily.append(node('p',x.sport+' · '+x.minutes+' min · '+x.notes+' · '+x.status));
+ for(const x of p.filter(x=>x.date===today)){const q=prescribe(x,profile);daily.append(node('h3',q.title),node('p',x.minutes+' min · '+x.status),...q.steps.map(t=>node('p',t)));}
  if(!p.some(x=>x.date===today))daily.append(node('p','No workout scheduled today.'));
  for(let w=0;w<4&&p.length;w++){const items=p.slice(w*7,w*7+7), s=adherence(items), d=node('details','');d.open=items.some(x=>x.date===today)||w===0;d.append(node('summary','Block week '+(w+1)+' · '+s.minutes+' planned min · '+s.completed+'/'+s.planned+' complete'));
  for(const x of items){const card=node('article','');card.className='activity';card.append(node('h3',x.date+' · '+x.sport),node('p',x.minutes+' min · '+x.notes),node('p','Status: '+x.status));
- if(x.sport==='cycling'&&Number(profile.ftp)>0)card.append(node('p','Easy target: '+Math.round(profile.ftp*.55)+'–'+Math.round(profile.ftp*.70)+' W; conversational effort.'));
+ const q=prescribe(x,profile);card.append(node('h4',q.title),node('p',q.objective),...q.steps.map(t=>node('p',t)),node('p','Alternative: '+q.alternative));
  const date=document.createElement('input');date.type='date';date.value=x.date;date.setAttribute('aria-label','Move workout date');
  const duration=document.createElement('input');duration.type='number';duration.required=true;duration.min=5;duration.max=300;duration.value=x.minutes;duration.setAttribute('aria-label','Planned minutes');
  const feedback=document.createElement('input');feedback.value=x.feedback||'';feedback.maxLength=300;feedback.placeholder='Effort, fatigue, soreness';
