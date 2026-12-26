@@ -22,9 +22,9 @@ const errors=[];
 const plan=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('triathlon-plan-v04')||'[]'));
 const profile=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('triathlon-profile')||'{}'));
 const nav=(page,tab)=>page.locator('nav [data-tab='+tab+']').click();
-const waitText=(page,id,needle)=>page.waitForFunction(([id,t])=>document.getElementById(id)?.textContent.includes(t),[id,needle]);
+const waitText=async(page,id,needle)=>{try{await page.waitForFunction(([id,t])=>document.getElementById(id)?.textContent.includes(t),[id,needle]);}catch(e){console.error('Wait failed:',id,needle,await page.evaluate(id=>({text:document.getElementById(id)?.textContent,hasExtension:!!document.getElementById('extendPlan'),controller:navigator.serviceWorker.controller?.state,planLength:JSON.parse(localStorage.getItem('triathlon-plan-v04')||'[]').length}),id),errors);throw e;}};
 const cached=async page=>page.evaluate(async()=>await caches.keys());
-const browserEvents=page=>{page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());};
+const browserEvents=page=>{page.on('pageerror',e=>{errors.push(e.message);console.error('Page error:',e.message);});page.on('requestfailed',r=>console.error('Request failed:',r.url(),r.failure()));page.on('dialog',d=>d.accept());};
 try{
  for(let i=0;i<50;i++){try{if((await fetch(url)).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
  browser=await chromium.launch();
@@ -64,9 +64,18 @@ try{
  for(const file of readdirSync(root)){
   if(/\.(mjs|js|html|css|webmanifest|fit|zip)$/.test(file))cpSync(join(root,file),join(temp,file));
  }
- await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
- await page.waitForFunction(async()=>{const keys=await caches.keys();return keys.includes('triathlon-shell-v042-ab')&&keys.filter(k=>k.startsWith('triathlon-shell-')).length===1;});
- await page.reload();await waitText(page,'todaySummary','3 saved');
+ await page.evaluate(async()=>{
+  const reg=await navigator.serviceWorker.getRegistration(),old=navigator.serviceWorker.controller;
+  const changed=new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
+  await reg.update();
+  if(navigator.serviceWorker.controller===old)await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('New worker did not take control')),15000))]);
+ });
+ await page.waitForFunction(async()=>{const keys=await caches.keys();return navigator.serviceWorker.controller?.state==='activated'&&keys.includes('triathlon-shell-v042-ab')&&keys.filter(k=>k.startsWith('triathlon-shell-')).length===1;});
+ console.log('Worker updated; cached index and script versions:',await page.evaluate(async()=>{
+  const c=await caches.open('triathlon-shell-v042-ab');
+  return {index:(await (await c.match('./')).text()).includes('id="extendPlan"'),planner:(await (await c.match('./planner-ui.mjs')).text()).includes('extendPlan')};
+ }));
+ await page.reload({waitUntil:'networkidle'});await waitText(page,'todaySummary','3 saved');
  assert.deepEqual(await plan(page),originalPlan);assert.deepEqual(await profile(page),originalProfile);
  assert.ok(!(await cached(page)).includes(oldCache));
  await nav(page,'training');await page.locator('#extendPlan').waitFor();
