@@ -11,9 +11,10 @@ export function fullBackup(text){
  const p=b.profile, plan=b.plan;
  if(!p||typeof p!=='object'||Array.isArray(p)||!Array.isArray(plan)||plan.length>500)throw Error('Invalid profile or plan');
  const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
- const profile={ftp:String(p.ftp??''),race:String(p.race??''),goal:String(p.goal??'')};
+ const profile={ftp:String(p.ftp??''),race:String(p.race??''),goal:String(p.goal??''),run5k:String(p.run5k??''),swim100:String(p.swim100??'')};
  if(profile.ftp&&(!Number.isFinite(+profile.ftp)||+profile.ftp<1||+profile.ftp>1000)||profile.race&&!date(profile.race)||profile.goal.length>200)throw Error('Invalid athlete profile');
+ for(const [k,min,max] of [['run5k',12,120],['swim100',45,600]])if(profile[k]&&(!Number.isFinite(+profile[k])||+profile[k]<min||+profile[k]>max))throw Error('Invalid fitness benchmark');
  const ids=new Set();
- const clean=plan.map(x=>{if(!x||typeof x.id!=='string'||x.id.length>100||ids.has(x.id)||!date(x.date)||!['cycling','swimming','running','strength'].includes(x.sport)||!Number.isFinite(x.minutes)||x.minutes<5||x.minutes>300||!['planned','completed','skipped'].includes(x.status)||typeof x.notes!=='string'||x.notes.length>1000||typeof (x.feedback??'')!=='string'||(x.feedback??'').length>300)throw Error('Invalid planned session');ids.add(x.id);return {id:x.id,date:x.date,sport:x.sport,minutes:x.minutes,status:x.status,notes:x.notes,feedback:x.feedback??''};});
+ const clean=plan.map(x=>{if(!x||typeof x.id!=='string'||x.id.length>100||ids.has(x.id)||!date(x.date)||!['cycling','swimming','running','strength'].includes(x.sport)||!Number.isFinite(x.minutes)||x.minutes<5||x.minutes>300||!['planned','completed','skipped'].includes(x.status)||typeof x.notes!=='string'||x.notes.length>1000||typeof (x.feedback??'')!=='string'||(x.feedback??'').length>300)throw Error('Invalid planned session');ids.add(x.id);return {id:x.id,date:x.date,sport:x.sport,minutes:x.minutes,status:x.status,notes:x.notes,feedback:x.feedback??'',...(x.brick===true?{brick:true}:{})};});
  return {workouts,profile,plan:clean};
 }
