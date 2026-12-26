@@ -6,7 +6,7 @@ import {loadPlan as load,savePlan as save,loadProfile,saveProfile} from './stora
 import {assessmentResult,recordAssessment,trainingZones,benchmarkTypes,pace,movePlan,scheduleOptions,matchCandidates,linkWorkout,cleanFeedback,timeline} from './training-tools.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,t,cls)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;if(cls)e.className=cls;return e;};
-let selectedBlock=0,renderSequence=0;
+let selectedBlock=null,renderSequence=0;
 const notices=new Map();
 const sportNames={cycling:'Bike',swimming:'Swim',running:'Run',strength:'Strength'};
 const labels={warmup:'Warm-up',work:'Work',recovery:'Recovery',cooldown:'Cool-down',drill:'Drill',strength:'Strength',buffer:'Time buffer'};
@@ -54,7 +54,7 @@ function renderSession(x,p,profile,today,rows,opened){
  const card=node('article',undefined,'activity workout-card');card.dataset.session=x.id;card.dataset.sport=x.sport;
  const detail=node('details');detail.open=opened;const notice=node('p',notices.get(x.id)||'','fine session-notice');notice.setAttribute('role','status');
  const action=(t,fn,cls)=>button(t,async()=>{try{if(await fn()===false)return;notices.set(x.id,t==='Save changes'?'Saved changes.':t==='Link and complete'?'Workout linked and completed.':t==='Mark complete'?'Marked complete.':t==='Skip'?'Marked skipped.':t==='Unlink'?'Workout unlinked.':'Status reset.');await renderPlanner();}catch(e){notice.textContent=e.message;notice.classList.add('error');}},cls);const summary=node('summary');summary.append(node('span',sportNames[x.sport]||x.sport,'sport-tag '+x.sport),node('span',x.date+' · '+x.minutes+' min · '+x.status));detail.append(summary);card.append(detail);
- const q=prescribe(x,profile);detail.append(node('h4',q.title));if(x.priority)detail.append(node('p','Priority: '+x.priority,'fine'));appendPrescription(detail,q,x);
+ const q=prescribe(x,profile);detail.append(node('h4',q.title));const originalWeekStart=dayAdd(x.id.slice(0,10),(sessionWeek(x)-1)*7);if(x.date<originalWeekStart||x.date>dayAdd(originalWeekStart,6))detail.append(node('p','Moved outside its original training week; weekly Today totals use the actual scheduled date.','fine'));if(x.priority)detail.append(node('p','Priority: '+x.priority,'fine'));appendPrescription(detail,q,x);
  const date=node('input');date.type='date';date.value=x.date;date.setAttribute('aria-label','Move workout date');
  const duration=node('input');duration.type='number';duration.required=true;duration.min=5;duration.max=300;duration.step=1;duration.value=x.minutes;duration.setAttribute('aria-label','Planned minutes');
  date.disabled=duration.disabled=x.status!=='planned';
@@ -116,7 +116,9 @@ export async function renderPlanner(providedRows){
  if(profile.race){const days=Math.round((Date.parse(profile.race)-Date.parse(today))/86400000);if(Number.isFinite(days))daily.append(node('p',days>=0?days+' days to race':'Race date has passed','fine'));}
  for(const x of upcoming){const q=prescribe(x,profile),card=node('article',undefined,'activity today-workout');card.dataset.sport=x.sport;card.append(node('span',sportNames[x.sport],'sport-tag '+x.sport),node('h3',q.title),node('p',x.minutes+' min · '+x.status));appendPrescription(card,q,x);card.append(button('Open workout and feedback',()=>openWorkout(x),'primary'));daily.append(card);}
  if(!upcoming.length){daily.append(node('p','No workout scheduled today.'));const next=p.filter(x=>x.date>today&&x.status==='planned').sort((a,b)=>a.date.localeCompare(b.date))[0];if(next)daily.append(node('p','Next: '+next.date+' · '+prescribe(next,profile).title+' · '+next.minutes+' min'));}
- const selector=$('planBlock');$('planBlockLabel').hidden=blockCount<2;selectedBlock=Math.max(0,Math.min(selectedBlock,blockCount-1));selector.replaceChildren();
+ const selector=$('planBlock');$('planBlockLabel').hidden=blockCount<2;
+ if(selectedBlock===null){const current=p.find(s=>s.date===today)||p.filter(s=>s.date>today&&s.status==='planned').sort((a,b)=>a.date.localeCompare(b.date))[0];selectedBlock=current?Math.floor((sessionWeek(current)-1)/4):Math.max(0,blockCount-1);}
+ selectedBlock=Math.max(0,Math.min(selectedBlock,blockCount-1));selector.replaceChildren();
  for(let b=0;b<blockCount;b++){const o=node('option','Weeks '+(b*4+1)+'–'+Math.min(last,b*4+4));o.value=String(b);selector.append(o);}selector.value=String(selectedBlock);
  for(const week of weeks.filter(w=>w>selectedBlock*4&&w<=selectedBlock*4+4)){
   const items=p.filter(x=>sessionWeek(x)===week).sort((a,b)=>a.date.localeCompare(b.date)||Number(!!a.brick)-Number(!!b.brick)),s=adherence(items),d=node('details',undefined,'week');d.dataset.week=String(week);
@@ -130,7 +132,7 @@ export async function renderPlanner(providedRows){
  for(const s of summarize(rows)){const card=node('article',undefined,'activity');card.append(node('h3',s.sport),node('p',s.count+' sessions · '+clock(s.seconds)));if(s.sport!=='strength')card.append(node('p',s.sport==='swimming'?Math.round(s.meters/.9144)+' yd':(s.meters/1609.344).toFixed(2)+' mi'));const latest=rows.filter(r=>r.activity.sport===s.sport).sort((a,b)=>b.activity.date.localeCompare(a.activity.date))[0];if(latest){card.append(node('h4','Latest session'));for(const [k,v] of printable(latest.activity))card.append(node('p',k+': '+v));}perf.append(card);}
 }
 export function initPlanner(refresh,syncProfile){
- $('planStart').value=localDay();$('planSetup').open=true;
+ $('planStart').value=localDay();try{const prior=load();if(prior.length)$('planStart').value=planAnchor(prior);}catch{}$('planSetup').open=true;
  $('generatePlan').onclick=async()=>{try{if(load().length&&!confirm('Replace the existing plan and its completion notes? Workout history is unaffected. Export a full backup first.'))return;save(makePlan($('planStart').value));selectedBlock=0;await renderPlanner();}catch(e){$('planStatus').textContent=e.message;}};
  $('planBlock').onchange=()=>{selectedBlock=Number($('planBlock').value);void renderPlanner().catch(e=>{$('planStatus').textContent=e.message;});};
  $('extendPlan').onclick=async()=>{try{

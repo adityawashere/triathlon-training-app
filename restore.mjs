@@ -1,5 +1,5 @@
 import {identity} from './history.mjs';
-import {phases,workoutKinds,localDay,planAnchor} from './planner.mjs';
+import {phases,workoutKinds,localDay,planAnchor,sessionWeek} from './planner.mjs';
 import {cleanProfile,cleanFeedback,linkedIdentity} from './training-tools.mjs';
 export function backupRows(text){
  const b=JSON.parse(text); if(![1,2].includes(b?.version)||!Array.isArray(b.workouts)||b.workouts.length>50000)throw Error('Unsupported backup.');
@@ -13,7 +13,7 @@ export function fullBackup(text){
  const p=b.profile, plan=b.plan;
  if(!p||typeof p!=='object'||Array.isArray(p)||!Array.isArray(plan)||plan.length>1200)throw Error('Invalid profile or plan');
  const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
- if(plan.length)planAnchor(plan);
+ if(plan.length){planAnchor(plan);if(plan.some(s=>!Number.isInteger(sessionWeek(s))||sessionWeek(s)<1||sessionWeek(s)>104))throw Error('Unsupported plan week.');}
  const profile=cleanProfile(p);
  const workoutIds=new Map(workouts.map(r=>[identity(r.activity),r.activity]));
  const matches=new Set();

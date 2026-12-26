@@ -34,7 +34,7 @@ try{
  await page.goto(url);await waitText(page,'todaySummary','0 saved');
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
  const oldCache=(await cached(page)).find(k=>k.startsWith('triathlon-shell-'));
- assert.ok(oldCache&&oldCache!=='triathlon-shell-v042-rc1');
+ assert.ok(oldCache&&oldCache!=='triathlon-shell-v042-rc2');
  const start=dayAdd(localDay(),-7),race=dayAdd(start,339);
  await nav(page,'settings');
  for(const [key,value] of Object.entries({ftp:'167',run5k:'29',swim100:'117',race,goal:'Synthetic browser fixture'}))await page.locator('#profile [name='+key+']').fill(value);
@@ -71,9 +71,9 @@ try{
   await reg.update();
   if(navigator.serviceWorker.controller===old)await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('New worker did not take control')),15000))]);
  });
- await page.waitForFunction(async()=>{const keys=await caches.keys();return navigator.serviceWorker.controller?.state==='activated'&&keys.includes('triathlon-shell-v042-rc1')&&keys.filter(k=>k.startsWith('triathlon-shell-')).length===1;});
+ await page.waitForFunction(async()=>{const keys=await caches.keys();return navigator.serviceWorker.controller?.state==='activated'&&keys.includes('triathlon-shell-v042-rc2')&&keys.filter(k=>k.startsWith('triathlon-shell-')).length===1;});
  console.log('Worker updated; cached index and script versions:',await page.evaluate(async()=>{
-  const c=await caches.open('triathlon-shell-v042-rc1');
+  const c=await caches.open('triathlon-shell-v042-rc2');
   return {index:(await (await c.match('./')).text()).includes('id="extendPlan"'),planner:(await (await c.match('./planner-ui.mjs')).text()).includes('extendPlan')};
  }));
  await page.reload({waitUntil:'networkidle'});await waitText(page,'todaySummary','3 saved');
@@ -118,6 +118,7 @@ try{
  if(!(await targetCard.locator(':scope > details').evaluate(e=>e.open)))await targetCard.locator(':scope > details > summary').click();
  assert.ok(await targetCard.locator('.interval-timeline').isVisible());
  assert.ok(await targetCard.locator('.interval-timeline span').count()>2);
+ const widths=await targetCard.locator('.interval-timeline span').evaluateAll(nodes=>nodes.map(n=>({width:n.getBoundingClientRect().width,flex:parseFloat(getComputedStyle(n).flexGrow)})));assert.ok(widths.every(x=>x.flex>0));assert.ok(widths.filter(x=>x.width>1).length>2);
  await targetCard.getByLabel('Move workout date').fill(localDay());
  await targetCard.getByLabel('Perceived effort (1–10)',{exact:true}).selectOption('4');
  await targetCard.getByLabel('Fatigue (1–5)',{exact:true}).selectOption('2');

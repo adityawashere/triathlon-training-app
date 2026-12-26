@@ -38,3 +38,8 @@ Production: v0.4.1; no deployment or v0.5 work authorized for this milestone.
 - Local Node regression passed both original A/B cases and additional C–F formula, dated-history, scheduling, pairing, matching, timeline, backup and simulated quota-rollback assertions.
 - Release validation runs real browser upgrade tests on Chromium and WebKit, with synthetic fixtures only. CI results and real iPhone acceptance remain release gates.
 - Production remains v0.4.1; no v0.5 work, paid service, new account or real athlete data added to public source. Real iPhone acceptance is required after authorized deployment.
+
+### Verified release-candidate validation
+GitHub Actions run [52024777353](https://github.com/adityawashere/triathlon-training-app/actions/runs/52024777353) passed Chromium and WebKit on application commit `0c28d73d8dfa40ebb2ce7679330b4cba5ed1a35f`. Verified logs confirm the full A–F Node suite, FIT and ZIP import and duplicates, actual v0.4.1 worker upgrade, original plan/profile/workouts retained, guided FTP/CSS and targets, mobile layout at 320 px, timeline, date move, linked completion/feedback, offline extension/export, fresh-profile backup restoration and zero page errors. Follow-up release-readiness refinements select the current block on reopen, mark moved sessions outside their original week, reject unsupported restored week indexes and test actual timeline widths. The final branch head must pass the same matrix before merging.
+
+Production is unchanged. Additional expenditure: $0. Do not merge or start v0.5 until the user authorizes release. Calendar availability, individualized recovery adaptation and integrations remain future work. Linux WebKit emulation is not physical iOS Safari.
