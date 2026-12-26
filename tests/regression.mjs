@@ -25,3 +25,12 @@ for(const s of p){const q=prescribe(s,{ftp:150,run5k:27,swim100:150});assert.ok(
 assert.equal(p.filter(s=>s.brick).length,1);
 assert.equal(fullBackup(JSON.stringify(b)).plan.filter(s=>s.brick).length,1);
 assert.equal(assessments.length,3);
+
+import {raceRoadmap} from '../planner.mjs';
+const roadmap=raceRoadmap('2026-12-31','2027-12-05');
+assert.equal(roadmap.length,49);
+assert.equal(roadmap[0].minutes,210);
+assert.equal(roadmap[3].minutes,170);
+assert.equal(roadmap.at(-1).phase,'Taper');
+assert.ok(roadmap.every(w=>w.minutes<=600&&w.minutes>0));
+assert.throws(()=>raceRoadmap('2026-12-31','2026-12-01'));
