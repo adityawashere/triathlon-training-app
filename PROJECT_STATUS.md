@@ -1,0 +1,28 @@
+# Project status — 0.4.2-A/B development branch
+
+Production: v0.4.1; no deployment or v0.5 work authorized for this milestone.
+
+## Implementation
+- Existing four-week base plan and session IDs are unchanged. Previously saved dates, minutes, statuses, notes and feedback remain untouched when extending.
+- The race roadmap is a provisional pre-race plan with base, build, race-specific, peak and taper phases. Recovery weeks reduce volume; the last partial week is limited by days remaining. Race day is not filled with an additional training session.
+- Generate up to four weeks at a time, with a block selector. Later blocks have structured, progressive bike/swim/run/strength workouts and optional short bricks, with priorities and conservative effort-based alternatives. Workouts are assigned to weekdays, with a longer weekend ride and Thursday normally free.
+- Locally entered FTP, recent 5K and easy swimming pace are the inputs. Exact CSS or race power is not inferred. Estimated swim set duration includes rest and a time buffer; timed sessions account for work, recovery, warm-up and cool-down.
+- Save and restore retain new workout type, phase, priority and recovery fields, along with the established v2 backup format. Original workout DB and plan/profile storage keys are unchanged. No network backend or paid API was added.
+
+## Data model
+- IndexedDB: existing workout history unchanged.
+- localStorage: `triathlon-profile`, `triathlon-plan-v04`.
+- Plan session optional fields: `kind`, `phase`, `priority`, `recovery`; existing `brick` and feedback preserved. Stable IDs use anchor date, zero-based week and slot; shifted dates do not change IDs.
+- Backups: v1 workouts-only and v2 full remain supported; v2 validates the optional structured fields, up to 1,200 sessions.
+
+## Validation
+- Executed existing Node regression suite before implementation: passed.
+- Executed expanded Node regression suite: passed 49-week synthetic full plan, 368 sessions, 1,472 prescription cases, short/long race horizons, legacy plan preservation and full backup restoration.
+- GitHub Actions browser test exercises upgrade from the production v0.4.1 commit, synthetic FIT and ZIP imports and duplicate detection, workout history and profile preservation, block extension, offline persistence and backup restoration into a fresh browser context. Verify the run for the exact branch commit; CI result is not by itself an iPhone acceptance test.
+
+## Limitations and next milestone
+- Volume is a heuristic provisional progression capped at 10 hours/week, not an autonomous readiness-based engine. Review recent training and recovery before progressing; missed sessions do not automatically trigger catch-up.
+- For a very short race horizon, preserve the initial block and display a warning rather than imply full race preparation. Post-race recovery guidance is advisory, not a generated post-race training plan.
+- Calendar/recovery automation, dated threshold history, wearable readiness and advanced schedule optimization are not part of these milestones.
+- Existing importer and no-subscription on-device architecture preserved. Additional expenditure: $0.
+- No production merge performed. Real iPhone upgrade and acceptance testing remain required before marking the full release complete.
