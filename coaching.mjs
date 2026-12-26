@@ -1,16 +1,16 @@
 // Prescriptions are derived on device; no personal benchmarks in source.
 export function prescribe(s,p={}){
  const n=s.minutes, ftp=Number(p.ftp)||0, run=Number(p.run5k)||0, swim=Number(p.swim100)||0;
- const pace=v=>Math.floor(v/60)+':'+String(Math.round(v%60)).padStart(2,'0');
+ const pace=v=>Math.floor(Math.round(v)/60)+':'+String(Math.round(v)%60).padStart(2,'0');
  const watts=(a,b)=>ftp?Math.round(ftp*a)+'–'+Math.round(ftp*b)+' W':'RPE 3–4/10';
  const easy=run?pace(run*60/3.10686*1.18)+'–'+pace(run*60/3.10686*1.35)+' /mi':'Conversational effort';
  const i=Number(s.id.split('-').at(-1)),w=Number(s.id.split('-').at(-2));
  const warm=Math.min(10,Math.floor(n/4)),cool=Math.min(5,Math.floor(n/4)),main=n-warm-cool;
  if(s.sport==='cycling'){
- const steady=i===4, blocks=steady?1:2, work=Math.floor((main-(blocks-1)*3)/blocks), remainder=main-work*blocks-(blocks-1)*3;
+ const steady=i===4, blocks=steady?1:(w===2?3:2), work=Math.floor((main-(blocks-1)*3)/blocks), remainder=main-work*blocks-(blocks-1)*3;
  return {title:steady?'Long aerobic ride':'Aerobic cadence intervals',objective:'Build sustainable aerobic power without excessive fatigue.',steps:[warm+' min warm-up '+watts(.45,.55),...Array.from({length:blocks},(_,j)=>[ (work+(j===0?remainder:0))+' min '+watts(.55,.70)+' at comfortable cadence',...(j<blocks-1?['3 min easy spin']:[])]).flat(),cool+' min cool-down'],alternative:'Indoor trainer; shorten the main set if time or recovery is limited.'};
  }
- if(s.sport==='running')return {title:i===6?'Easy endurance run':'Easy aerobic run',objective:'Build durable running volume at conversational effort.',steps:[warm+' min walk/easy jog',main+' min at '+easy+'; walk breaks as needed',cool+' min easy walk/jog'],alternative:'Treadmill or run/walk. If a bike session was completed immediately beforehand, use the first 10 minutes as an easy brick transition.'};
+ if(s.sport==='running')return {title:i===6?'Easy endurance run':w===2?'Easy brick transition run':'Easy aerobic run',objective:'Build durable running volume at conversational effort.',steps:[warm+' min walk/easy jog',main+' min at '+easy+'; walk breaks as needed',cool+' min easy walk/jog'],alternative:'Treadmill or run/walk. If a bike session was completed immediately beforehand, use the first 10 minutes as an easy brick transition.'};
  if(s.sport==='swimming'){
  const yards=Math.max(300,Math.floor(n*60/(Math.max(90,swim||150)+40)*100/50)*50), reps=Math.max(1,Math.floor((yards-200)/50));
  return {title:i===1?'Technique and breathing':'Aerobic freestyle repeats',objective:'Improve relaxed breathing, stroke consistency and endurance.',steps:['100 yd easy warm-up','2 × 25 yd drill (side kick or fingertip drag), 20 sec rest',reps+' × 50 yd relaxed freestyle, 20–30 sec rest'+(swim?' · about '+pace(swim)+' /100 yd':''),'50 yd easy cool-down','Stop at planned time if the set takes longer.'],alternative:'Use 25 yd repeats with extra rest; prioritize technique over pace.'};
