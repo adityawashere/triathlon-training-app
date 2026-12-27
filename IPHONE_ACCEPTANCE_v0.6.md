@@ -1,11 +1,11 @@
-# v0.6 iPhone acceptance checklist
+# v0.6 / v0.6.1 iPhone acceptance checklist
 
 **Production URL:** https://adityawashere.github.io/triathlon-training-app/
 
-Use the original home-screen app (same device and origin). Do not delete the app, clear Safari data, generate a replacement plan or restore a backup simply to force the update. If the version is stale, close and reopen while connected to the internet. If it still shows v0.5, report it without clearing browser data. Keep backups private.
+Use the original home-screen app (same device and origin). Do not delete the app, clear Safari data, generate a replacement plan or restore a backup simply to force the update. If the version is stale, close and reopen while connected to the internet. v0.6.1 corrects the blank Calendar symptom seen on iPhone with v0.6; verify v0.6.1 in the header. If the version remains stale or a loading message persists, report it without clearing browser data. Keep backups private.
 
 ## Core checks (5–8 minutes)
-- [ ] Header shows v0.6.
+- [ ] Header shows v0.6.1.
 - [ ] Existing workout history and approximate saved workout count remain intact.
 - [ ] Original training plan, completed sessions and benchmarks remain intact.
 - [ ] Existing recovery check-in remains accessible; incomplete measurements are clearly marked.

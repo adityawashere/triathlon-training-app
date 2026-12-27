@@ -1,5 +1,5 @@
-# Calendar v0.6 — iPhone guide
-Development candidate. Existing v0.5 data and fields are unchanged. The calendar works in New York time, including daylight-saving transitions; it is not a replacement for Google Calendar or an unrestricted background sync. It stores only busy intervals, preferences, workout placements and the dedicated-training-calendar event receipt journal on the device, not private event titles or attendee information. A v4 full backup includes this data. Backups v1–3 remain accepted and do not erase the new calendar store.
+# Calendar v0.6 / v0.6.1 — iPhone guide
+Production calendar guide. v0.6.1 corrects mixed-version cached-script behavior; if the Calendar screen is blank, reopen the existing app online and confirm v0.6.1. Never clear local data to force an update. Existing v0.5 data and fields are unchanged. The calendar works in New York time, including daylight-saving transitions; it is not a replacement for Google Calendar or an unrestricted background sync. It stores only busy intervals, preferences, workout placements and the dedicated-training-calendar event receipt journal on the device, not private event titles or attendee information. A v4 full backup includes this data. Backups v1–3 remain accepted and do not erase the new calendar store.
 
 ## 1. View and prepare
 1. Open Calendar. Choose Day, Week or Month, tap a date or jump to a date. Training events show discipline, duration, status and time (or Unscheduled).
