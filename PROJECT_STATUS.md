@@ -1,4 +1,15 @@
-# Project status — v0.5
+# Project status — v0.6 calendar development
+
+## Current milestone — calendar-v0.6 (development only)
+- Production remains v0.5, accepted on physical iPhone (10/10 user-reported checks); real physiological data intake remains pending. No production merge in this milestone.
+- Implemented mobile day/week/month calendar, timed agenda, recurring training windows, preparation buffers, optional facility hours, reviewed busy-only availability JSON, manual busy blocks, deterministic scheduling and conflicts, brick protection, today readiness and available-time constraints, reviewed weekly placements and shorter options, explicit publishing request and receipt validation, ICS export journal, local v4 backup and restore.
+- Existing history DB and profile/plan/recovery keys preserved. New key: `triathlon-calendar-v06`, version 1: preferences, optional coverage snapshot, manual busy intervals, assignments, receipts, ICS-prepared IDs. See [Calendar guide](CALENDAR_GUIDE.md) for workflow, schema/limits and acceptance.
+- Google Calendar read-only validation: primary and dedicated training calendar accessible; two attempted non-training calendars inaccessible. No calendar writes or private data in source.
+- Local Node regression and both Chromium and WebKit [branch run 52039580572](https://github.com/adityawashere/triathlon-training-app/actions/runs/52039580572) passed at app commit `d7c74aab481144c62d0dc08f2f37d700a0b93307`. Verified logs confirm v0.5 seed and same-origin service-worker upgrade preserving existing workout history, original plan, settings and recovery; calendar day/week/month, private availability import, exact placement, busy collision, receipt and dedup, 320px mobile layout; FIT/ZIP regression, prior assessments and recovery flows, offline reload, extension and v4 full backup restored to fresh profile with no page errors. Physical iPhone v0.6 and real approved Google event operations not yet tested.
+- Additional expenditure: $0. No paid API or backend. Nutrition remains future work.
+
+
+## Previous accepted release record
 
 ## Current release — v0.5 (December 26, 2026)
 - Production deployed via [PR #4](https://github.com/adityawashere/triathlon-training-app/pull/4), merge commit `d512f9cdc5f4ad176e87e1fd973f6b73f82bc391`. Final branch/PR regression passed ([52031559266](https://github.com/adityawashere/triathlon-training-app/actions/runs/52031559266), [52031564277](https://github.com/adityawashere/triathlon-training-app/actions/runs/52031564277)); post-merge [52034146299](https://github.com/adityawashere/triathlon-training-app/actions/runs/52034146299) and [Pages deployment 52034145122](https://github.com/adityawashere/triathlon-training-app/actions/runs/52034145122) passed. Independently verified the live URL serving v0.5, Today and Recovery screens, daily check-in and Insufficient data with limited confidence where no observations exist. Separate browser had no personal workout or recovery records.
