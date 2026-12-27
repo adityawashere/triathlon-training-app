@@ -2,6 +2,8 @@
 import {cleanProfile,isDate} from './training-tools.mjs';
 import {planAnchor,sports,sessionWeek} from './planner.mjs';
 import {cleanRecovery,emptyRecovery} from './recovery.mjs';
+import {cleanCalendar,emptyCalendar} from './calendar.mjs';
+export const CALENDAR_KEY='triathlon-calendar-v06';
 export const RECOVERY_KEY='triathlon-recovery-v05';
 export const PLAN_KEY='triathlon-plan-v04',PROFILE_KEY='triathlon-profile';
 function read(key,fallback){
@@ -20,11 +22,13 @@ export function saveProfile(p){localStorage.setItem(PROFILE_KEY,JSON.stringify(c
 // localStorage has no cross-key transaction; restore previous values if a write fails.
 export function loadRecovery(){return cleanRecovery(read(RECOVERY_KEY,emptyRecovery()));}
 export function saveRecovery(data){localStorage.setItem(RECOVERY_KEY,JSON.stringify(cleanRecovery(data)));}
-export function replaceLocalState(profile,plan,recovery){
- const previousProfile=localStorage.getItem(PROFILE_KEY),previousPlan=localStorage.getItem(PLAN_KEY),previousRecovery=localStorage.getItem(RECOVERY_KEY);
- try{saveProfile(profile);savePlan(plan);if(recovery!==undefined)saveRecovery(recovery);}
+export function loadCalendar(){return cleanCalendar(read(CALENDAR_KEY,emptyCalendar()));}
+export function saveCalendar(c){localStorage.setItem(CALENDAR_KEY,JSON.stringify(cleanCalendar(c)));}
+export function replaceLocalState(profile,plan,recovery,calendar){
+ const previousProfile=localStorage.getItem(PROFILE_KEY),previousPlan=localStorage.getItem(PLAN_KEY),previousRecovery=localStorage.getItem(RECOVERY_KEY),previousCalendar=localStorage.getItem(CALENDAR_KEY);
+ try{saveProfile(profile);savePlan(plan);if(recovery!==undefined)saveRecovery(recovery);if(calendar!==undefined)saveCalendar(calendar);}
  catch(e){
-  try{for(const [key,val] of [[PROFILE_KEY,previousProfile],[PLAN_KEY,previousPlan],...(recovery!==undefined?[[RECOVERY_KEY,previousRecovery]]:[])]){if(val===null)localStorage.removeItem(key);else localStorage.setItem(key,val);}}
+  try{for(const [key,val] of [[PROFILE_KEY,previousProfile],[PLAN_KEY,previousPlan],...(recovery!==undefined?[[RECOVERY_KEY,previousRecovery]]:[]),...(calendar!==undefined?[[CALENDAR_KEY,previousCalendar]]:[])]){if(val===null)localStorage.removeItem(key);else localStorage.setItem(key,val);}}
   catch{throw Error('Device storage could not roll back the profile/plan. Keep the backup and retry restore after freeing space.');}
   throw Error('Profile and plan were not replaced. Free device storage and retry.');
  }
@@ -39,5 +43,17 @@ export function saveAdaptation(plan,recovery){
   try{for(const [key,value] of previous){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}}
   catch{throw Error('Device storage rollback failed. Keep your backup; do not regenerate the plan.');}
   throw Error('Adaptation was not saved. Device storage may be full.');
+ }
+}
+
+// Plan date/duration changes and calendar placements are one reviewed operation.
+export function savePlacement(plan,calendar){
+ const previous=[[PLAN_KEY,localStorage.getItem(PLAN_KEY)],[CALENDAR_KEY,localStorage.getItem(CALENDAR_KEY)]];
+ const validated=cleanCalendar(calendar);
+ try{savePlan(plan);saveCalendar(validated);}
+ catch{
+  try{for(const [key,value] of previous){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}}
+  catch{throw Error('Calendar/plan rollback failed. Keep your backup and do not regenerate the plan.');}
+  throw Error('Schedule was not saved. Device storage may be full.');
  }
 }

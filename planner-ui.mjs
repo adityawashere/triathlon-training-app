@@ -1,3 +1,4 @@
+import {renderCalendar} from './calendar-ui.mjs';
 import {renderRecovery} from './recovery-ui.mjs';
 import {prescribe,assessments} from './coaching.mjs';
 import {raceRoadmap,makePlan,extendPlan,planAnchor,planWeeks,sessionWeek,localDay,dayAdd,adherence,summarize,sports} from './planner.mjs';
@@ -46,7 +47,7 @@ function dailyWeek(p,rows,today){
  if(a.planned){const bar=node('progress');bar.max=a.planned;bar.value=a.completed;bar.setAttribute('aria-label','Weekly session completion');box.append(bar);}
  progress.append(box);
 }
-function openWorkout(s){
+export function openWorkout(s){
  selectedBlock=Math.floor((sessionWeek(s)-1)/4);
  return renderPlanner().then(()=>{document.querySelector('nav [data-tab=training]').click();const article=[...$('planList').querySelectorAll('article')].find(x=>x.dataset.session===s.id);if(article){article.closest('details.week').open=true;article.querySelector('details').open=true;article.scrollIntoView({block:'start'});}});
 }
@@ -100,6 +101,7 @@ export async function renderPlanner(providedRows){
  let rows=providedRows,historyAvailable=true;try{rows=rows||await readHistory();}catch{rows=[];historyAvailable=false;}
  if(sequence!==renderSequence)return;
  renderRecovery({plan:p,rows,historyAvailable});
+ renderCalendar({plan:p,rows,historyAvailable});
  const today=localDay(),root=$('planList'),openSessions=new Set([...root.querySelectorAll('article > details[open]')].map(d=>d.parentElement.dataset.session)),openWeeks=new Set([...root.querySelectorAll('details.week[open]')].map(d=>d.dataset.week));root.replaceChildren();$('generatePlan').disabled=false;
  const a=adherence(p),weeks=planWeeks(p).filter(Number.isFinite),last=weeks.at(-1)||0,blockCount=Math.ceil(last/4);
  $('planStatus').textContent=p.length?a.completed+' / '+a.planned+' sessions marked complete; '+a.skipped+' skipped.':'Create your first four-week block.';
