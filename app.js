@@ -1,6 +1,7 @@
+import {initRecovery,renderRecovery} from './recovery-ui.mjs';
 import {initPlanner,renderPlanner} from './planner-ui.mjs';
 import {fullBackup} from './restore.mjs';
-import {loadPlan,loadProfile,saveProfile,replaceLocalState} from './storage.mjs';
+import {loadPlan,loadProfile,saveProfile,replaceLocalState,loadRecovery} from './storage.mjs';
 import {updateProfile} from './training-tools.mjs';
 import {saveHistory,readHistory,weekly} from './history.mjs';
 import { LIMIT, printable, clock } from './metrics.mjs';
@@ -113,12 +114,12 @@ async function refreshHistory(){
   for(const row of rows.sort((a,b)=>b.activity.date.localeCompare(a.activity.date))){if($('filter').value!=='all'&&$('filter').value!==row.activity.sport)continue;const d=el('details',null,'activity');d.append(el('summary',`${row.activity.date.slice(0,10)} · ${row.activity.sport} · ${row.name}`));for(const [k,v] of printable(row.activity,units.value==='us'))d.append(el('p',`${k}: ${v}`));root.append(d);}
   }catch{root.append(el('p','Local history unavailable. Keep original files.'));}
 }
-units.addEventListener('change',refreshHistory);initPlanner(refreshHistory,syncProfile);refreshHistory();
-$('backup').onclick=async()=>{try{const rows=await readHistory();const url=URL.createObjectURL(new Blob([JSON.stringify({version:2,workouts:rows,profile:loadProfile(),plan:loadPlan()},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='70.3-full-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){$('restoreStatus').textContent='Backup failed: '+e.message;}};
+units.addEventListener('change',refreshHistory);initPlanner(refreshHistory,syncProfile);initRecovery(renderPlanner);refreshHistory();
+$('backup').onclick=async()=>{try{const rows=await readHistory();const url=URL.createObjectURL(new Blob([JSON.stringify({version:3,workouts:rows,profile:loadProfile(),plan:loadPlan(),recovery:loadRecovery()},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='70.3-full-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){$('restoreStatus').textContent='Backup failed: '+e.message;}};
 
 const tabs=['today','training','performance','recovery','nutrition','settings'];
 function showTab(t){for(const id of tabs)$(id).hidden=id!==t;for(const b of document.querySelectorAll('nav [data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===t));}
-for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>showTab(b.dataset.tab);showTab('today');
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{showTab(b.dataset.tab);if(b.dataset.tab==='recovery')renderRecovery();};showTab('today');
 $('filter').onchange=refreshHistory;
 $('restore').onclick=()=>$('restoreFile').click();
 $('restoreFile').onchange=async()=>{
@@ -126,9 +127,9 @@ $('restoreFile').onchange=async()=>{
  try{
   if(f.size>25*1024*1024)throw Error('Backup too large.');
   const b=fullBackup(await f.text());
-  const replace=b.plan!==undefined&&confirm('Restore profile and training plan from backup? This replaces current profile and plan. Cancel to restore workouts only.');
+  const replace=b.plan!==undefined&&confirm('Restore profile, training plan and recovery data (when included) from backup? This replaces those current records. Older backups leave existing recovery data intact. Cancel to restore workouts only.');
   const r=await saveHistory(b.workouts);
-  if(replace){try{replaceLocalState(b.profile,b.plan);}catch(e){$('restoreStatus').textContent='Workouts merged: '+r.saved+' new; profile/plan restore failed: '+e.message;await refreshHistory();return;}syncProfile();}
+  if(replace){try{replaceLocalState(b.profile,b.plan,b.recovery);}catch(e){$('restoreStatus').textContent='Workouts merged: '+r.saved+' new; profile/plan restore failed: '+e.message;await refreshHistory();return;}syncProfile();renderRecovery({refreshForm:true});}
   $('restoreStatus').textContent=`Restored ${r.saved}; duplicates ${r.duplicates}.`;await refreshHistory();
  }catch(e){$('restoreStatus').textContent='Restore failed: '+e.message;}
 };

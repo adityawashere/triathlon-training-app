@@ -1,6 +1,8 @@
 // Keep original localStorage keys. Never replace unreadable values with empty data.
 import {cleanProfile,isDate} from './training-tools.mjs';
 import {planAnchor,sports,sessionWeek} from './planner.mjs';
+import {cleanRecovery,emptyRecovery} from './recovery.mjs';
+export const RECOVERY_KEY='triathlon-recovery-v05';
 export const PLAN_KEY='triathlon-plan-v04',PROFILE_KEY='triathlon-profile';
 function read(key,fallback){
  try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw);}
@@ -16,12 +18,26 @@ export function loadProfile(){return cleanProfile(read(PROFILE_KEY,{}));}
 export function savePlan(p){localStorage.setItem(PLAN_KEY,JSON.stringify(p));}
 export function saveProfile(p){localStorage.setItem(PROFILE_KEY,JSON.stringify(cleanProfile(p)));}
 // localStorage has no cross-key transaction; restore previous values if a write fails.
-export function replaceLocalState(profile,plan){
- const previousProfile=localStorage.getItem(PROFILE_KEY),previousPlan=localStorage.getItem(PLAN_KEY);
- try{saveProfile(profile);savePlan(plan);}
+export function loadRecovery(){return cleanRecovery(read(RECOVERY_KEY,emptyRecovery()));}
+export function saveRecovery(data){localStorage.setItem(RECOVERY_KEY,JSON.stringify(cleanRecovery(data)));}
+export function replaceLocalState(profile,plan,recovery){
+ const previousProfile=localStorage.getItem(PROFILE_KEY),previousPlan=localStorage.getItem(PLAN_KEY),previousRecovery=localStorage.getItem(RECOVERY_KEY);
+ try{saveProfile(profile);savePlan(plan);if(recovery!==undefined)saveRecovery(recovery);}
  catch(e){
-  try{for(const [key,val] of [[PROFILE_KEY,previousProfile],[PLAN_KEY,previousPlan]]){if(val===null)localStorage.removeItem(key);else localStorage.setItem(key,val);}}
+  try{for(const [key,val] of [[PROFILE_KEY,previousProfile],[PLAN_KEY,previousPlan],...(recovery!==undefined?[[RECOVERY_KEY,previousRecovery]]:[])]){if(val===null)localStorage.removeItem(key);else localStorage.setItem(key,val);}}
   catch{throw Error('Device storage could not roll back the profile/plan. Keep the backup and retry restore after freeing space.');}
   throw Error('Profile and plan were not replaced. Free device storage and retry.');
+ }
+}
+
+// Commit plan and recovery revision together; roll back both if either write fails.
+export function saveAdaptation(plan,recovery){
+ const previous=[[PLAN_KEY,localStorage.getItem(PLAN_KEY)],[RECOVERY_KEY,localStorage.getItem(RECOVERY_KEY)]];
+ const validated=cleanRecovery(recovery);
+ try{savePlan(plan);saveRecovery(validated);}
+ catch{
+  try{for(const [key,value] of previous){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}}
+  catch{throw Error('Device storage rollback failed. Keep your backup; do not regenerate the plan.');}
+  throw Error('Adaptation was not saved. Device storage may be full.');
  }
 }

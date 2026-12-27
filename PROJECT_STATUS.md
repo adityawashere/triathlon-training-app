@@ -1,5 +1,13 @@
-# Project status — v0.4.2
+# Project status — v0.5 development
 
+## Current milestone — recovery-v0.5 (development only)
+- Production remains accepted v0.4.2; no v0.5 merge/deployment authorized by this development milestone. See historical release record below.
+- v0.5 initial implementation: local recovery store, daily check-in, personal sleep target, compact JSON and bounded Apple Health XML import, source-specific baseline and 7/28/90-day trends, recent logged minutes and partial linked session-RPE, transparent readiness, same-day reduction proposal, explicit approval and guarded undo, full v3 backup preserving v1/v2 restores, service worker cache update.
+- Original history DB and profile/plan keys remain intact. New `triathlon-recovery-v05` localStorage key stores version-1 recovery days, sleep goal and approval journal. See [Recovery guide](RECOVERY_GUIDE.md) for schema, assumptions and limitations. No real athlete data used in code, tests or public repo.
+- Existing v0.4.2 Node regression and new synthetic recovery Node regression passed locally. Browser matrix pending on branch; physical iPhone intake and acceptance remain untested.
+- Additional expenditure: $0. No paid API or backend. Calendar and nutrition remain future work.
+
+## Accepted v0.4.2 release record
 ## Current release — December 26, 2026
 - Production: **v0.4.2**, merged via [PR #3](https://github.com/adityawashere/triathlon-training-app/pull/3) at application commit `cd5bb6e496560faa7bff364fee9bf6dc34e1c052`.
 - Final pre-merge Chromium/WebKit validation [52025244462](https://github.com/adityawashere/triathlon-training-app/actions/runs/52025244462): passed. Post-merge regression [52027243631](https://github.com/adityawashere/triathlon-training-app/actions/runs/52027243631): passed. GitHub Pages deployment [52027242738](https://github.com/adityawashere/triathlon-training-app/actions/runs/52027242738): passed.

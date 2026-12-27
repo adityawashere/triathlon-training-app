@@ -11,16 +11,16 @@ import {dayAdd,localDay} from '../planner.mjs';
 
 const root=resolve('.');
 const temp=mkdtempSync(join(tmpdir(),'triathlon-upgrade-'));
-const baseline='5f8a2dbe08489e70721febe5d2bfa420bcf454e7';
-execFileSync('git',['archive','--format=tar','--output',join(temp,'baseline.tar'),baseline]);
-execFileSync('tar',['-xf',join(temp,'baseline.tar'),'-C',temp]);
-rmSync(join(temp,'baseline.tar'));
+const baseline='cd5bb6e496560faa7bff364fee9bf6dc34e1c052';
+if(process.env.TRIATHLON_BASELINE_DIR){for(const file of readdirSync(process.env.TRIATHLON_BASELINE_DIR))if(/\.(mjs|js|html|css|webmanifest|fit|zip)$/.test(file))cpSync(join(process.env.TRIATHLON_BASELINE_DIR,file),join(temp,file));}
+else{execFileSync('git',['archive','--format=tar','--output',join(temp,'baseline.tar'),baseline]);execFileSync('tar',['-xf',join(temp,'baseline.tar'),'-C',temp]);rmSync(join(temp,'baseline.tar'));}
 const server=spawn('python3',['-m','http.server','8123','--bind','127.0.0.1'],{cwd:temp,stdio:'ignore'});
 const url='http://127.0.0.1:8123/';
 let browser;
 const engine=process.env.BROWSER_ENGINE||'chromium';
 const errors=[];
 const plan=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('triathlon-plan-v04')||'[]'));
+const recovery=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('triathlon-recovery-v05')||'null'));
 const profile=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('triathlon-profile')||'{}'));
 const nav=(page,tab)=>page.locator('nav [data-tab='+tab+']').click();
 const waitText=async(page,id,needle)=>{try{await page.waitForFunction(([id,t])=>document.getElementById(id)?.textContent.includes(t),[id,needle]);}catch(e){console.error('Wait failed:',id,needle,await page.evaluate(id=>({text:document.getElementById(id)?.textContent,hasExtension:!!document.getElementById('extendPlan'),controller:navigator.serviceWorker.controller?.state,planLength:JSON.parse(localStorage.getItem('triathlon-plan-v04')||'[]').length}),id),errors);throw e;}};
@@ -28,13 +28,13 @@ const cached=async page=>page.evaluate(async()=>await caches.keys());
 const browserEvents=page=>{page.on('pageerror',e=>{errors.push(e.message);console.error('Page error:',e.message);});page.on('requestfailed',r=>console.error('Request failed:',r.url(),r.failure()));page.on('dialog',d=>d.accept());};
 try{
  for(let i=0;i<50;i++){try{if((await fetch(url)).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
- browser=await (engine==='webkit'?webkit:chromium).launch();
+ browser=await (engine==='webkit'?webkit:chromium).launch(process.env.BROWSER_EXECUTABLE_PATH?{executablePath:process.env.BROWSER_EXECUTABLE_PATH,args:['--no-sandbox']}:{});
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true,timezoneId:'America/New_York'});
  const page=await context.newPage();browserEvents(page);
  await page.goto(url);await waitText(page,'todaySummary','0 saved');
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
  const oldCache=(await cached(page)).find(k=>k.startsWith('triathlon-shell-'));
- assert.ok(oldCache&&oldCache!=='triathlon-shell-v042-rc2');
+ assert.ok(oldCache&&oldCache==='triathlon-shell-v042-rc2');
  const start=dayAdd(localDay(),-7),race=dayAdd(start,339);
  await nav(page,'settings');
  for(const [key,value] of Object.entries({ftp:'167',run5k:'29',swim100:'117',race,goal:'Synthetic browser fixture'}))await page.locator('#profile [name='+key+']').fill(value);
@@ -43,6 +43,7 @@ try{
  await page.locator('#planList article').first().waitFor();
  assert.equal(await page.locator('#planList article').count(),28);
  const first=page.locator('#planList article').first();
+ if(!(await first.locator(':scope > details').evaluate(e=>e.open)))await first.locator(':scope > details > summary').click();
  await first.locator('input[placeholder="Effort, fatigue, soreness"]').fill('Synthetic completion note');
  await first.getByRole('button',{name:'Mark complete',exact:true}).click();
  await waitText(page,'planStatus','1 / 28');
@@ -58,7 +59,7 @@ try{
  await waitText(page,'todaySummary','3 saved');
  await page.locator('#files').setInputFiles(fixtures);await waitText(page,'status','Saved 0; duplicates 2');
  assert.match(await page.locator('#todaySummary').textContent(),/3 saved/);
- console.log('PASS: v0.4.1 seed, FIT/ZIP import, duplicate detection, edited plan and history');
+ console.log('PASS: v0.4.2 seed, FIT/ZIP import, duplicate detection, edited plan and history');
 
  // Replace the server's assets in-place at the same origin. The prior IndexedDB,
  // localStorage and service-worker caches must survive a real version change.
@@ -71,9 +72,9 @@ try{
   await reg.update();
   if(navigator.serviceWorker.controller===old)await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('New worker did not take control')),15000))]);
  });
- await page.waitForFunction(async()=>{const keys=await caches.keys();return navigator.serviceWorker.controller?.state==='activated'&&keys.includes('triathlon-shell-v042-rc2')&&keys.filter(k=>k.startsWith('triathlon-shell-')).length===1;});
+ await page.waitForFunction(async()=>{const keys=await caches.keys();return navigator.serviceWorker.controller?.state==='activated'&&keys.includes('triathlon-shell-v050-rc1')&&keys.filter(k=>k.startsWith('triathlon-shell-')).length===1;});
  console.log('Worker updated; cached index and script versions:',await page.evaluate(async()=>{
-  const c=await caches.open('triathlon-shell-v042-rc2');
+  const c=await caches.open('triathlon-shell-v050-rc1');
   return {index:(await (await c.match('./')).text()).includes('id="extendPlan"'),planner:(await (await c.match('./planner-ui.mjs')).text()).includes('extendPlan')};
  }));
  await page.reload({waitUntil:'networkidle'});await waitText(page,'todaySummary','3 saved');
@@ -143,9 +144,74 @@ try{
  await page.setViewportSize({width:390,height:844});
  console.log('PASS: guided FTP and CSS, target zones, timeline, schedule move, ratings, explicit workout link, benchmark retention, 320 px layout');
 
+ // Real recovery UI: XML with overlapping sleep stages and an awake interval,
+ // provenance, explicit source choice, duplicate import, and invalid JSON handling.
+ await nav(page,'recovery');
+ await waitText(page,'readinessDetail','Insufficient data');
+ await page.locator('#healthImportPanel > summary').click();
+ const date=localDay(),yesterday=dayAdd(date,-1);
+ const record=(type,sourceName,value,unit,startDate,endDate)=>'<Record type="'+type+'" sourceName="'+sourceName+'" value="'+value+'" unit="'+unit+'" startDate="'+startDate+'" endDate="'+endDate+'"/>';
+ const dt=(d,t)=>d+' '+t+':00 -0500';
+ const xml='<?xml version="1.0"?><HealthData>'+
+  record('HKQuantityTypeIdentifierHeartRateVariabilitySDNN','Synthetic Watch','40','ms',dt(date,'08:00'),dt(date,'08:01'))+
+  record('HKQuantityTypeIdentifierHeartRateVariabilitySDNN','Synthetic Watch','60','ms',dt(date,'09:00'),dt(date,'09:01'))+
+  record('HKQuantityTypeIdentifierHeartRateVariabilitySDNN','Other Watch','100','ms',dt(date,'08:00'),dt(date,'08:01'))+
+  record('HKQuantityTypeIdentifierRestingHeartRate','Synthetic Watch','61','count/min',dt(date,'08:00'),dt(date,'08:01'))+
+  record('HKCategoryTypeIdentifierSleepAnalysis','Synthetic Watch','HKCategoryValueSleepAnalysisAsleep','',dt(yesterday,'23:00'),dt(date,'06:00'))+
+  record('HKCategoryTypeIdentifierSleepAnalysis','Synthetic Watch','HKCategoryValueSleepAnalysisAsleepCore','',dt(date,'00:00'),dt(date,'03:00'))+
+  record('HKCategoryTypeIdentifierSleepAnalysis','Synthetic Watch','HKCategoryValueSleepAnalysisAwake','',dt(date,'03:00'),dt(date,'03:30'))+
+  record('HKCategoryTypeIdentifierSleepAnalysis','Synthetic Watch','HKCategoryValueSleepAnalysisInBed','',dt(yesterday,'22:00'),dt(date,'07:00'))+'</HealthData>';
+ const xmlFile={name:'synthetic-health.xml',mimeType:'application/xml',buffer:Buffer.from(xml)};
+ const reviewXML=async()=>{
+  await page.locator('#recoveryFile').setInputFiles(xmlFile);
+  await page.locator('#healthSourcePicker select[name=hrv]').waitFor();
+  const hrv=page.locator('#healthSourcePicker select[name=hrv]');
+  assert.equal(await hrv.inputValue(),'');
+  const chosen=await hrv.locator('option').evaluateAll(opts=>opts.find(o=>o.textContent.includes('Synthetic Watch')).value);
+  await hrv.selectOption(chosen);
+  await page.getByRole('button',{name:'Review selected measurements'}).click();
+  await page.getByRole('button',{name:'Import reviewed measurements'}).click();
+ };
+ await reviewXML();await waitText(page,'healthStatus','Imported 3; duplicates 0');
+ const xmlSaved=await recovery(page),day=xmlSaved.days.find(d=>d.date===date);
+ assert.equal(day.measurements.hrv.value,50);assert.equal(day.measurements.rhr.value,61);assert.equal(day.measurements.sleep.value,6.5);
+ assert.match(day.measurements.hrv.source,/Synthetic Watch/);
+ await reviewXML();await waitText(page,'healthStatus','Imported 0; duplicates 3');
+ assert.deepEqual(await recovery(page),xmlSaved);
+ await page.locator('#recoveryPaste').fill('{"version":1,"days":[]}');await page.locator('#previewRecovery').click();await waitText(page,'healthStatus','Import rejected');
+ const dataRows=Array.from({length:15},(_,i)=>({date:dayAdd(date,-3-i),measurements:{
+ hrv:{value:50,unit:'ms',source:day.measurements.hrv.source},
+ rhr:{value:61,unit:'bpm',source:day.measurements.rhr.source}
+ }}));
+ dataRows.push({date,measurements:{rhr:{value:80,unit:'bpm',source:day.measurements.rhr.source}}});
+ await page.locator('#recoveryPaste').fill(JSON.stringify({type:'triathlon-recovery',version:1,days:dataRows}));
+ await page.locator('#previewRecovery').click();await waitText(page,'healthPreview','1 conflicting');
+ await page.getByRole('button',{name:'Import reviewed measurements'}).click();await waitText(page,'healthStatus','Imported 30; duplicates 0; conflicts retained 1');
+ assert.equal((await recovery(page)).days.find(d=>d.date===date).measurements.rhr.value,61);
+ // Subjective check-in and review must not change workouts until explicitly approved.
+ for(const [k,v] of Object.entries({energy:'2',fatigue:'5',soreness:'2',stress:'2',sleepQuality:'3',motivation:'4',illness:'false',pain:'false',travel:'false',urgent:'false'}))await page.locator('#checkinForm [name='+k+']').selectOption(v);
+ await page.locator('#checkinForm [name=available]').fill('20');
+ await page.locator('#checkinForm button[type=submit]').click();await waitText(page,'checkinStatus','Check-in saved');
+ await waitText(page,'readinessDetail','Easy training recommended');
+ assert.deepEqual(await plan(page),editedPlan);
+ await page.getByRole('button',{name:'Approve changes'}).click();await waitText(page,'adaptationStatus','Approved changes saved');
+ const adapted=await plan(page), adaptedData=await recovery(page);
+ assert.ok(adaptedData.revisions.at(-1).state==='applied');
+ assert.ok(adapted.some((s,i)=>s.minutes<editedPlan[i].minutes));
+ assert.deepEqual(adapted.filter(s=>s.date!==date),editedPlan.filter(s=>s.date!==date));
+ await waitText(page,'adaptationProposal','already approved today');
+ await page.locator('#adaptationHistory').locator('..').locator(':scope > summary').click();
+ await page.getByRole('button',{name:'Undo this change'}).click();await waitText(page,'adaptationStatus','Adaptation undone');
+ assert.deepEqual(await plan(page),editedPlan);assert.equal((await recovery(page)).revisions.at(-1).state,'undone');
+ await page.setViewportSize({width:320,height:680});await page.waitForFunction(()=>document.documentElement.scrollWidth<=window.innerWidth);
+ await page.setViewportSize({width:390,height:844});
+ console.log('PASS: Apple Health XML sleep union/awake, source selection, JSON conflict and dedupe, check-in, explicit adaptation, repeat guard, undo, mobile layout');
+ const savedRecovery=await recovery(page);
+
  // Offline persistence and extension; export a full backup without network.
  await context.setOffline(true);await page.reload();await waitText(page,'todaySummary','3 saved');
- assert.deepEqual(await plan(page),editedPlan);
+ assert.deepEqual(await plan(page),editedPlan);assert.deepEqual(await recovery(page),savedRecovery);
+ await nav(page,'recovery');await waitText(page,'readinessDetail','Easy training recommended');
  await nav(page,'training');await page.locator('#extendPlan').click();
  await page.waitForFunction(n=>JSON.parse(localStorage.getItem('triathlon-plan-v04')).length>n,extended.length);
  const offlinePlan=await plan(page);
@@ -154,7 +220,7 @@ try{
  const downloadPromise=page.waitForEvent('download');await page.locator('#backup').click();const download=await downloadPromise;
  const backupPath=join(temp,'synthetic-export.json');await download.saveAs(backupPath);
  const backup=JSON.parse(readFileSync(backupPath,'utf8'));
- assert.equal(backup.version,2);assert.equal(backup.workouts.length,3);assert.deepEqual(backup.plan,offlinePlan);assert.deepEqual(backup.profile,editedProfile);
+ assert.equal(backup.version,3);assert.deepEqual(backup.recovery,savedRecovery);assert.equal(backup.workouts.length,3);assert.deepEqual(backup.plan,offlinePlan);assert.deepEqual(backup.profile,editedProfile);
  console.log('PASS: offline reload, extension and full backup');
 
  // Restore into an independent empty browser profile; duplicates do not multiply.
@@ -163,10 +229,11 @@ try{
  await nav(restored,'settings');await restored.locator('#restoreFile').setInputFiles(backupPath);
  await waitText(restored,'restoreStatus','Restored 3; duplicates 0');
  await waitText(restored,'todaySummary','3 saved');
- assert.deepEqual(await profile(restored),editedProfile);
+ assert.deepEqual(await profile(restored),editedProfile);assert.deepEqual(await recovery(restored),savedRecovery);
  assert.deepEqual(await plan(restored),offlinePlan.map(x=>({...x,feedback:x.feedback??''})));
  await restored.locator('#restoreFile').setInputFiles(backupPath);
  await waitText(restored,'restoreStatus','Restored 0; duplicates 3');
+ await nav(restored,'recovery');await waitText(restored,'readinessDetail','Easy training recommended');
  await nav(restored,'training');await restored.locator('#planBlock').selectOption('2');
  await restored.waitForFunction(()=>document.querySelector('#planList details.week')?.dataset.week==='9');
  assert.ok(await restored.locator('#planList article').count()>0);
