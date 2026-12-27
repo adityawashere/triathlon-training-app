@@ -1,12 +1,13 @@
-import {initCalendar,renderCalendar} from './calendar-ui.mjs';
-import {initRecovery,renderRecovery} from './recovery-ui.mjs';
-import {initPlanner,renderPlanner,openWorkout} from './planner-ui.mjs';
-import {fullBackup} from './restore.mjs';
-import {loadPlan,loadProfile,saveProfile,replaceLocalState,loadRecovery,loadCalendar} from './storage.mjs';
-import {updateProfile} from './training-tools.mjs';
-import {saveHistory,readHistory,weekly} from './history.mjs';
-import { LIMIT, printable, clock } from './metrics.mjs';
+import {initCalendar,renderCalendar} from './calendar-ui.mjs?v=061';
+import {initRecovery,renderRecovery} from './recovery-ui.mjs?v=061';
+import {initPlanner,renderPlanner,openWorkout} from './planner-ui.mjs?v=061';
+import {fullBackup} from './restore.mjs?v=061';
+import {loadPlan,loadProfile,saveProfile,replaceLocalState,loadRecovery,loadCalendar} from './storage.mjs?v=061';
+import {updateProfile} from './training-tools.mjs?v=061';
+import {saveHistory,readHistory,weekly} from './history.mjs?v=061';
+import { LIMIT, printable, clock } from './metrics.mjs?v=061';
 const $=id=>document.getElementById(id);
+if(document.documentElement.dataset.release!=='061')throw Error('App shell and script release mismatch. Reopen the app online without clearing data.');
 const files=$('files'), status=$('status'), units=$('units');
 let data=[], busy=false, worker, sequence=0;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
@@ -59,7 +60,7 @@ function work(items,sample,stamp){
   if(!items.length){setBusy(false);render();return;}
   worker?.terminate();
   try {
-    worker=new Worker('./worker.js');
+    worker=new Worker('./worker.js?v=061');
     const finish=()=>{worker?.terminate();worker=undefined;setBusy(false);render();};
     worker.onmessage=async e=>{
       if(stamp!==sequence)return;
@@ -118,8 +119,8 @@ async function refreshHistory(){
 units.addEventListener('change',refreshHistory);initPlanner(refreshHistory,syncProfile);initRecovery(renderPlanner);initCalendar(renderPlanner,openWorkout);refreshHistory();
 $('backup').onclick=async()=>{try{const rows=await readHistory();const url=URL.createObjectURL(new Blob([JSON.stringify({version:4,workouts:rows,profile:loadProfile(),plan:loadPlan(),recovery:loadRecovery(),calendar:loadCalendar()},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='70.3-full-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){$('restoreStatus').textContent='Backup failed: '+e.message;}};
 
-const tabs=['today','calendar','training','performance','recovery','nutrition','settings'];
-function showTab(t){for(const id of tabs)$(id).hidden=id!==t;for(const b of document.querySelectorAll('nav [data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===t));}
+const tabs=[...document.querySelectorAll('nav [data-tab]')].map(b=>b.dataset.tab).filter(id=>$(id));
+function showTab(t){if(!tabs.includes(t))return;for(const id of tabs)$(id).hidden=id!==t;for(const b of document.querySelectorAll('nav [data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===t));}
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{showTab(b.dataset.tab);if(b.dataset.tab==='recovery')renderRecovery();if(b.dataset.tab==='calendar')renderCalendar();};showTab('today');
 $('filter').onchange=refreshHistory;
 $('restore').onclick=()=>$('restoreFile').click();
@@ -144,5 +145,18 @@ $('profile').onsubmit=async e=>{
  try{const p=updateProfile(loadProfile(),Object.fromEntries(new FormData(e.target)));saveProfile(p);$('profileStatus').textContent='Saved on this device.';await renderPlanner();}
  catch(err){$('profileStatus').textContent='Could not save profile: '+err.message;}
 };
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+$('appBootStatus').hidden=true;
+if('serviceWorker' in navigator){
+ let current=navigator.serviceWorker.controller,lastCheck=0;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  const next=navigator.serviceWorker.controller;
+  if(current&&next&&current!==next)$('appUpdateStatus').hidden=false;
+  current=next;
+ });
+ $('reloadApp').onclick=()=>location.reload();
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+  const check=()=>{if(!document.hidden&&navigator.onLine&&Date.now()-lastCheck>60000){lastCheck=Date.now();reg.update().catch(()=>{});}};
+  check();document.addEventListener('visibilitychange',check);
+ }).catch(()=>{});
+}
 

@@ -1,9 +1,9 @@
-import {dayAdd,localDay,sports} from './planner.mjs';
-import {prescribe} from './coaching.mjs';
-import {assessReadiness} from './recovery.mjs';
-import {loadPlan,loadProfile,loadRecovery,loadCalendar,saveCalendar,savePlacement} from './storage.mjs';
-import {readHistory} from './history.mjs';
-import {ZONE,MIN,DAY,iso,wallTime,localDate,localTime,weekday,monday,timeLabel,timeMinute,emptyCalendar,cleanPreferences,cleanCalendar,parseAvailability,busyIntervals,coverageFor,assignmentStatus,conflictFor,candidates,shortOptions,exactPlacement,weekProposal,applyPlacement,publication,parseReceipts,makeICS} from './calendar.mjs';
+import {dayAdd,localDay,sports} from './planner.mjs?v=061';
+import {prescribe} from './coaching.mjs?v=061';
+import {assessReadiness} from './recovery.mjs?v=061';
+import {loadPlan,loadProfile,loadRecovery,loadCalendar,saveCalendar,savePlacement} from './storage.mjs?v=061';
+import {readHistory} from './history.mjs?v=061';
+import {ZONE,MIN,DAY,iso,wallTime,localDate,localTime,weekday,monday,timeLabel,timeMinute,emptyCalendar,cleanPreferences,cleanCalendar,parseAvailability,busyIntervals,coverageFor,assignmentStatus,conflictFor,candidates,shortOptions,exactPlacement,weekProposal,applyPlacement,publication,parseReceipts,makeICS} from './calendar.mjs?v=061';
 
 const $=id=>document.getElementById(id);
 const el=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;if(cls)n.className=cls;return n;};

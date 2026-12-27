@@ -1,7 +1,7 @@
 // A bounded, local Apple Health XML import; no ZIP extraction, external requests,
 // or HealthKit credentials. Other health records/routes are never persisted.
-import {dayAdd,localDay} from './planner.mjs';
-import {METRICS,parseRecoveryImport} from './recovery.mjs';
+import {dayAdd,localDay} from './planner.mjs?v=061';
+import {METRICS,parseRecoveryImport} from './recovery.mjs?v=061';
 const types={
  HKQuantityTypeIdentifierHeartRateVariabilitySDNN:'hrv',
  HKQuantityTypeIdentifierRestingHeartRate:'rhr',
