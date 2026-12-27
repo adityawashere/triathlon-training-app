@@ -1,3 +1,4 @@
+import {renderRecovery} from './recovery-ui.mjs';
 import {prescribe,assessments} from './coaching.mjs';
 import {raceRoadmap,makePlan,extendPlan,planAnchor,planWeeks,sessionWeek,localDay,dayAdd,adherence,summarize,sports} from './planner.mjs';
 import {readHistory,saveHistory,identity} from './history.mjs';
@@ -96,8 +97,9 @@ function renderSession(x,p,profile,today,rows,opened){
 export async function renderPlanner(providedRows){
  const sequence=++renderSequence;
  let p,profile;try{p=load();profile=loadProfile();}catch(e){$('planStatus').textContent=e.message;$('extendPlan').hidden=true;$('generatePlan').disabled=true;$('dailyPlan').replaceChildren(node('p',e.message));return;}
- let rows=providedRows;try{rows=rows||await readHistory();}catch{rows=[];}
+ let rows=providedRows,historyAvailable=true;try{rows=rows||await readHistory();}catch{rows=[];historyAvailable=false;}
  if(sequence!==renderSequence)return;
+ renderRecovery({plan:p,rows,historyAvailable});
  const today=localDay(),root=$('planList'),openSessions=new Set([...root.querySelectorAll('article > details[open]')].map(d=>d.parentElement.dataset.session)),openWeeks=new Set([...root.querySelectorAll('details.week[open]')].map(d=>d.dataset.week));root.replaceChildren();$('generatePlan').disabled=false;
  const a=adherence(p),weeks=planWeeks(p).filter(Number.isFinite),last=weeks.at(-1)||0,blockCount=Math.ceil(last/4);
  $('planStatus').textContent=p.length?a.completed+' / '+a.planned+' sessions marked complete; '+a.skipped+' skipped.':'Create your first four-week block.';
@@ -114,7 +116,7 @@ export async function renderPlanner(providedRows){
  const daily=$('dailyPlan');daily.replaceChildren();
  const upcoming=p.filter(x=>x.date===today).sort((a,b)=>Number(!!a.brick)-Number(!!b.brick));
  if(profile.race){const days=Math.round((Date.parse(profile.race)-Date.parse(today))/86400000);if(Number.isFinite(days))daily.append(node('p',days>=0?days+' days to race':'Race date has passed','fine'));}
- for(const x of upcoming){const q=prescribe(x,profile),card=node('article',undefined,'activity today-workout');card.dataset.sport=x.sport;card.append(node('span',sportNames[x.sport],'sport-tag '+x.sport),node('h3',q.title),node('p',x.minutes+' min · '+x.status));appendPrescription(card,q,x);card.append(button('Open workout and feedback',()=>openWorkout(x),'primary'));daily.append(card);}
+ for(const x of upcoming){const q=prescribe(x,profile),card=node('article',undefined,'activity today-workout');card.dataset.sport=x.sport;card.append(node('span',sportNames[x.sport],'sport-tag '+x.sport),node('h3',q.title),node('p',x.minutes+' min · '+x.status));if(x.status==='skipped')card.append(node('p','Skipped — no training prescribed for this session.','fine'));else appendPrescription(card,q,x);card.append(button('Open workout and feedback',()=>openWorkout(x),'primary'));daily.append(card);}
  if(!upcoming.length){daily.append(node('p','No workout scheduled today.'));const next=p.filter(x=>x.date>today&&x.status==='planned').sort((a,b)=>a.date.localeCompare(b.date))[0];if(next)daily.append(node('p','Next: '+next.date+' · '+prescribe(next,profile).title+' · '+next.minutes+' min'));}
  const selector=$('planBlock');$('planBlockLabel').hidden=blockCount<2;
  if(selectedBlock===null){const current=p.find(s=>s.date===today)||p.filter(s=>s.date>today&&s.status==='planned').sort((a,b)=>a.date.localeCompare(b.date))[0];selectedBlock=current?Math.floor((sessionWeek(current)-1)/4):Math.max(0,blockCount-1);}

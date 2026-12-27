@@ -33,3 +33,22 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
 .stacked{display:grid;gap:9px;margin:12px 0 16px;padding:10px;background:#f4f8f4;border-radius:12px}
 .zone-card{border:1px solid var(--rule);padding:10px;border-radius:9px;margin:8px 0}.zone-card h4{margin:0 0 4px}.zone-list{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px;margin:10px 0 0;font-size:.82rem}.zone-list dd{margin:0;font-weight:650;text-align:right;overflow-wrap:anywhere}
 @media(min-width:650px){.nav{grid-template-columns:repeat(6,minmax(0,1fr))}.nav button{font-size:1rem}.workout-card{padding:16px}.editor{grid-template-columns:repeat(2,minmax(0,1fr))}.editor h4,.editor>p,.editor>.schedule-options,.editor>button{grid-column:1/-1}}
+
+/* Recovery: keep daily entry and decision review usable on small screens. */
+.recovery-section{border-top:1px solid var(--rule);padding-top:14px;margin-top:16px}
+.recovery-section>summary{font-weight:750;padding:8px 0;min-height:44px}
+.recovery-date,.recovery-section label{display:grid;gap:5px;font-size:.88rem;color:var(--muted)}
+.recovery-section input,.recovery-section select,.recovery-section textarea{width:100%;min-width:0;max-width:100%;font:inherit}
+textarea{border-radius:10px;border:1px solid #9cb5a8;padding:10px;color:var(--ink);background:white;resize:vertical}
+.recovery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.readiness-card{border:1px solid var(--rule);border-left:4px solid #718780;border-radius:12px;padding:12px;margin:10px 0 14px;background:#f6f9f7}
+.readiness-card[data-state=ready]{border-left-color:#25804b}.readiness-card[data-state=modify],.readiness-card[data-state=easy]{border-left-color:#bd821b;background:#fff9ed}
+.readiness-card[data-state=rest]{border-left-color:#a43d35;background:#fff2ef}.readiness-card h3{font-size:1.12rem;margin-bottom:5px}
+.readiness-card button{margin:6px 6px 0 0}.readiness-card ul,.adaptation-list{padding-left:20px;font-size:.9rem;line-height:1.45;margin:8px 0}
+.readiness-card li,.adaptation-list li{margin:4px 0}
+.metric-trend{padding:11px;border:1px solid var(--rule);border-radius:10px;margin:8px 0;overflow-wrap:anywhere}.metric-trend h4{margin:0 0 5px}.metric-trend p{font-size:.85rem;margin:5px 0}
+.measurement-entry{border-bottom:1px solid var(--rule);padding:9px 0;display:grid;gap:6px}
+.measurement-entry:last-child{border-bottom:0}.health-preview{padding:10px;border-radius:10px;background:#edf5ef;margin:9px 0;overflow-wrap:anywhere}
+#healthSourcePicker label{margin:8px 0}.revision-entry{border:1px solid var(--rule);border-radius:10px;padding:10px;margin:8px 0}
+#recovery .actions button{max-width:100%}
+@media(max-width:350px){.recovery-grid{grid-template-columns:1fr}.readiness-card button{width:100%}}
