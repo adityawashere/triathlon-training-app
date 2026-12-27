@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-release="061">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,12 +7,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'self'; manifest-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <title>70.3 Training</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css">
-<script type="module" src="app.js"></script>
+<link rel="stylesheet" href="style.css?v=061">
+<script type="module" src="app.js?v=061"></script>
 </head>
 <body>
 <main class="wrap">
-  <header class="top"><span class="wordmark">70.3 <span>TRAINING LAB</span></span><span class="private">v0.6 · On-device</span></header><nav class="nav" aria-label="Sections"><button data-tab="today">Today</button><button data-tab="calendar">Calendar</button><button data-tab="training">Training</button><button data-tab="performance">Performance</button><button data-tab="recovery">Recovery</button><button data-tab="nutrition">Nutrition</button><button data-tab="settings">Settings</button></nav>
+  <header class="top"><span class="wordmark">70.3 <span>TRAINING LAB</span></span><span class="private">v0.6.1 · On-device</span></header><nav class="nav" aria-label="Sections"><button data-tab="today">Today</button><button data-tab="calendar">Calendar</button><button data-tab="training">Training</button><button data-tab="performance">Performance</button><button data-tab="recovery">Recovery</button><button data-tab="nutrition">Nutrition</button><button data-tab="settings">Settings</button></nav>
+<p id="appBootStatus" role="status" class="fine">Loading this release… If this message stays visible, close and reopen the app while online. Do not clear website data.</p>
+<div id="appUpdateStatus" class="fine" role="status" hidden>A new version is ready. Save any edits first. <button id="reloadApp" type="button">Reload app</button></div>
 <section id="today" class="panel"><h2>Today</h2><p id="todaySummary">Loading history…</p><div id="todayReadiness"></div><div id="todayCalendar"></div><div id="weekProgress"></div><div id="dailyPlan"></div><button data-tab="training">Training plan and imports</button></section><div id="training"><section class="panel"><h2>Training plan</h2><details id="planSetup"><summary>Start or replace a training block</summary><label>Start date <input id="planStart" type="date"></label><button id="generatePlan">Generate first four weeks</button></details><button id="extendPlan" class="primary" hidden>Generate next four weeks</button><p id="planStatus" role="status"></p><p id="planGuidance"></p><label id="planBlockLabel" hidden>View training block <select id="planBlock"></select></label><div id="planList"></div><details><summary>Race roadmap and weekly targets (provisional)</summary><div id="raceRoadmap"></div></details><details id="assessmentPanel"><summary>Fitness assessments and training zones</summary><div id="assessments"></div>
 <form id="assessmentForm" class="stacked"><h3>Record a benchmark</h3><label>Assessment<select name="method"><option value="direct-ftp">Tested cycling FTP</option><option value="20-minute-estimate">20-minute cycling power estimate</option><option value="measured-5k">Measured 5K run</option><option value="easy-swim">Easy swim pace /100 yd</option><option value="400-200-css">400 yd / 200 yd CSS</option></select></label>
 <label>Date measured<input type="date" name="date" required></label><p id="assessmentInstructions" class="fine"></p>

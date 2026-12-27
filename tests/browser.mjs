@@ -12,7 +12,8 @@ import * as cal from '../calendar.mjs';
 
 const root=resolve('.');
 const temp=mkdtempSync(join(tmpdir(),'triathlon-upgrade-'));
-const baseline='376461713f2a8bcf26bdb3867de6003b8264333a';
+const from060=process.env.UPGRADE_FROM_060==='1';
+const baseline=from060?'b293063671e8287d9fcd0273cd58853e0cd0da33':'376461713f2a8bcf26bdb3867de6003b8264333a';
 if(process.env.TRIATHLON_BASELINE_DIR){for(const file of readdirSync(process.env.TRIATHLON_BASELINE_DIR))if(/\.(mjs|js|html|css|webmanifest|fit|zip)$/.test(file))cpSync(join(process.env.TRIATHLON_BASELINE_DIR,file),join(temp,file));}
 else{execFileSync('git',['archive','--format=tar','--output',join(temp,'baseline.tar'),baseline]);execFileSync('tar',['-xf',join(temp,'baseline.tar'),'-C',temp]);rmSync(join(temp,'baseline.tar'));}
 const server=spawn('python3',['-m','http.server','8123','--bind','127.0.0.1'],{cwd:temp,stdio:'ignore'});
@@ -36,7 +37,7 @@ try{
  await page.goto(url);await waitText(page,'todaySummary','0 saved');
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
  const oldCache=(await cached(page)).find(k=>k.startsWith('triathlon-shell-'));
- assert.ok(oldCache&&oldCache==='triathlon-shell-v050-rc1');
+ assert.ok(oldCache&&oldCache===(from060?'triathlon-shell-v060-rc1':'triathlon-shell-v050-rc1'));
  const start=dayAdd(localDay(),-7),race=dayAdd(start,339);
  await nav(page,'settings');
  for(const [key,value] of Object.entries({ftp:'167',run5k:'29',swim100:'117',race,goal:'Synthetic browser fixture'}))await page.locator('#profile [name='+key+']').fill(value);
@@ -67,7 +68,9 @@ try{
  await page.locator('#checkinForm [name=notes]').fill('Synthetic prior check-in');
  await page.locator('#checkinForm button[type=submit]').click();await waitText(page,'checkinStatus','Check-in saved');
  const originalRecovery=await recovery(page);assert.ok(originalRecovery.days.length);
- console.log('PASS: v0.5 seed, FIT/ZIP import, duplicate detection, edited plan, recovery and history');
+ let savedPriorCal=null;
+ if(from060){await nav(page,'calendar');await page.locator('#calendarPrefs > summary').click();await page.locator('#calendarPrefsForm button[type=submit]').click();await waitText(page,'calPrefsStatus','Training preferences saved');savedPriorCal=await calendar(page);assert.ok(savedPriorCal.preferences.confirmed);}
+ console.log('PASS: '+(from060?'v0.6':'v0.5')+' seed, FIT/ZIP import, duplicate detection, edited plan, recovery and history');
 
  // Replace the server's assets in-place at the same origin. The prior IndexedDB,
  // localStorage and service-worker caches must survive a real version change.
@@ -80,14 +83,18 @@ try{
   await reg.update();
   if(navigator.serviceWorker.controller===old)await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('New worker did not take control')),15000))]);
  });
- await page.waitForFunction(async()=>{const keys=await caches.keys();return navigator.serviceWorker.controller?.state==='activated'&&keys.includes('triathlon-shell-v060-rc1')&&keys.filter(k=>k.startsWith('triathlon-shell-')).length===1;});
+ await page.waitForFunction(async()=>{const keys=await caches.keys();return navigator.serviceWorker.controller?.state==='activated'&&keys.includes('triathlon-shell-v061')&&keys.filter(k=>k.startsWith('triathlon-shell-')).length===1;});
  console.log('Worker updated; cached index and script versions:',await page.evaluate(async()=>{
-  const c=await caches.open('triathlon-shell-v060-rc1');
-  return {index:(await (await c.match('./')).text()).includes('id="extendPlan"'),planner:(await (await c.match('./planner-ui.mjs')).text()).includes('extendPlan')};
+  const c=await caches.open('triathlon-shell-v061');
+  return {index:(await (await c.match('./')).text()).includes('id="extendPlan"'),planner:(await (await c.match('./planner-ui.mjs?v=061')).text()).includes('extendPlan')};
  }));
  await page.reload({waitUntil:'networkidle'});await waitText(page,'todaySummary','3 saved');
  assert.deepEqual(await plan(page),originalPlan);assert.deepEqual(await profile(page),originalProfile);assert.deepEqual(await recovery(page),originalRecovery);
  assert.ok(!(await cached(page)).includes(oldCache));
+ assert.equal(await page.locator('html').getAttribute('data-release'),'061');
+ assert.ok(await page.locator('#appBootStatus').isHidden());
+ if(from060)assert.deepEqual(await calendar(page),savedPriorCal);
+ await nav(page,'calendar');assert.ok(await page.locator('#calendar').isVisible());assert.equal(await page.locator('#calGrid .cal-day').count(),7);
  await nav(page,'training');await page.locator('#extendPlan').waitFor();
  assert.equal(await page.locator('#planList article').count(),28);
  await page.locator('#extendPlan').click();
