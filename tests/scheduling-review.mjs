@@ -35,7 +35,7 @@ try{
  await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration(),old=navigator.serviceWorker.controller;
   const changed=new Promise(r=>navigator.serviceWorker.addEventListener('controllerchange',r,{once:true}));await reg.update();
   if(navigator.serviceWorker.controller===old)await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('New worker did not take control')),15000))]);});
- await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.release==='0621'&&document.querySelector('#todaySummary')?.textContent.includes('0 saved'));
+ await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.release==='063'&&document.querySelector('#todaySummary')?.textContent.includes('0 saved'));
  assert.deepEqual(await state(),placed);
  await page.locator('nav [data-tab=calendar]').click();await page.locator('#calDate').fill(anchor);
  await page.locator('#personalMode').selectOption('repair');await page.locator('#calSuggestWeek').click();
@@ -45,9 +45,10 @@ try{
  // Review separately and dismiss; then decline the second weekly group.
  await options.first().getByRole('button',{name:'Review separately / edit'}).click();
  await page.getByRole('button',{name:'Review exact time'}).waitFor();
- await page.getByRole('button',{name:'Dismiss / keep current'}).click();assert.deepEqual(await state(),placed);
- await page.locator('#calSuggestWeek').click();await options.first().waitFor();
- await options.nth(1).getByRole('checkbox',{name:'Include this placement'}).uncheck();
+ await page.getByRole('button',{name:'Back to weekly review'}).click();assert.deepEqual(await state(),placed);
+ assert.equal(await options.count(),2);
+ await options.nth(0).locator('input[type=checkbox]').check();
+ await options.nth(1).locator('input[type=checkbox]').uncheck();
  await page.getByRole('button',{name:'Approve weekly placements'}).click();await waitStatus('Weekly placements saved.');
  const partial=await state();assert.equal(partial.calendar.assignments.length,2);assert.equal(partial.calendar.assignments.some(x=>x.id===all[6].id),false);
  assert.deepEqual(partial.calendar.assignments.find(x=>x.id===all[0].id),placed.calendar.assignments[0]);
@@ -67,7 +68,7 @@ try{
  await page.getByRole('button',{name:'Review exact time'}).click();await page.getByRole('button',{name:'Confirm edited time'}).click();await waitStatus('Schedule saved locally.');
  const final=await state();assert.equal(final.plan.find(x=>x.id===session.id).minutes,reduced);assert.equal(final.calendar.assignments.find(x=>x.id===session.id).minutes,reduced);
  assert.deepEqual(final.plan.filter(x=>x.id!==session.id),partial.plan.filter(x=>x.id!==session.id));
- assert.deepEqual(final.calendar.logistics,original.logistics);
+ assert.deepEqual(final.calendar.logistics,original.logistics);assert.ok(final.calendar.undo);
  // Reopen offline; neither original nor approved data nor dark default is lost.
  await context.setOffline(true);await page.reload();await page.waitForFunction(()=>document.querySelector('#todaySummary')?.textContent.includes('0 saved'));
  assert.deepEqual(await state(),final);assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');

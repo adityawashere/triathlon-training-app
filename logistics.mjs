@@ -60,7 +60,7 @@ export async function retrieveForecast(p,fetcher=fetch,now=Date.now()){
 }
 // The deadline is showered/changed at workout location; return travel is
 // reserved against commitments separately. Time calculations use actual instants.
-export function personalRoutine(p,group,d,start,modes,wall,now,brickTransition=5){
+export function personalRoutine(p,group,d,start,modes,wall,now,brickTransition=5,context=null){
  if(!p.enabled||!group.length||group.length!==modes.length||isRecoveryDay(p,d))return null;
  const r=dayRules(p,d),M=60000;
  const firstGym=modes[0]==='gym',lastGym=modes.at(-1)==='gym',ids=group.map(x=>x.id),slots=[];
@@ -69,15 +69,16 @@ export function personalRoutine(p,group,d,start,modes,wall,now,brickTransition=5
  const open=wall(d,r.gymOpen),close=wall(d,r.gymClose);
  if(firstGym){arriveGym=arrival;if(arrival<open)return null;}
  for(let i=0;i<group.length;i++){
-  const s=group[i],mode=modes[i];if(!modesFor(s).includes(mode))return null;
+  const s=group[i],mode=modes[i];if(!modesFor(s).includes(mode)&&!(context?.travel&&s.sport==='cycling'&&mode==='gym'&&context.access.gymBike))return null;
   if(i){const prev=modes[i-1];if(prev==='gym'&&mode!=='gym')return null;
    const gap=prev===mode&&mode==='gym'?p.gymTransition:mode==='gym'?p.travel+p.gymSetup+brickTransition:brickTransition;
    if(mode==='gym'&&prev!=='gym'){arriveGym=t+(brickTransition+p.travel)*M;if(arriveGym<open)return null;}
    t+=gap*M;
   }
   const end=t+s.minutes*M;if(mode==='gym'&&(t<open||end>close))return null;
-  if(mode==='outdoors'){const w=weatherFor(p,t,end,now);if(w.state==='unsafe')return null;warnings.push(w.reason);}
-  slots.push({id:s.id,date:d,start:new Date(t).toISOString(),minutes:s.minutes,location:mode,routine:ids});steps.push({label:s.sport==='cycling'?'Bike':s.sport==='running'?(mode==='gym'?'Treadmill run':'Outdoor run'):s.sport==='swimming'?'Swim':'Strength',start:t,end});
+  if(mode==='outdoors'&&context?.travel){warnings.push('Travel outdoor route approved; confirm destination weather and safe conditions yourself. Home forecast is not used.');}
+  else if(mode==='outdoors'){const w=weatherFor(p,t,end,now);if(w.state==='unsafe')return null;warnings.push(w.reason);}
+  slots.push({id:s.id,date:d,start:new Date(t).toISOString(),minutes:s.minutes,location:mode,routine:ids});steps.push({label:s.sport==='cycling'?(mode==='gym'?'Gym bike':'Bike'):s.sport==='running'?(mode==='gym'?'Treadmill run':'Outdoor run'):s.sport==='swimming'?'Swim':'Strength',start:t,end});
   t=end;
  }
  const ready=t+(p.shower+p.buffer)*M,free=ready+(lastGym?p.travel*M:0);
@@ -85,5 +86,6 @@ export function personalRoutine(p,group,d,start,modes,wall,now,brickTransition=5
  const morning=wake>=wall(d,r.wake)&&ready<=wall(d,r.deadline);
  const evening=r.eveningStart!==null&&depart>=wall(d,r.eveningStart)&&ready<=wall(d,r.eveningEnd);
  if(!morning&&!evening)return null;
+ if(context?.travel)warnings.push('Travel facility access approved. Times use New York time and saved setup, travel and gym hours; confirm destination hours and adjust date overrides.');
  return {slots,reserve:[morning?prep:depart,free],wake:morning?wake:null,depart,arriveGym,ready,free,bedtime:morning?wake-p.sleepMinutes*M:null,prep,period:morning?'morning':'evening',preferred:morning&&ready<=wall(d,r.preferred),steps,warnings};
 }
