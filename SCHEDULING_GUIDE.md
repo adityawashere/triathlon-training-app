@@ -1,5 +1,5 @@
 # v0.6.2 — Personal scheduling and recovery
-Development release only. Existing storage keys, plans, history, settings, recovery and calendar receipts remain. A new optional calendar version-1 field `logistics` is included in full backup v4. Old backups remain valid. Personal mode is opt-in; legacy windows and per-sport buffers are retained but inactive while enabled. Existing saved times without routine metadata are flagged, not erased.
+Deployed to the existing GitHub Pages URL on December 28, 2026. Physical iPhone acceptance is pending. Existing storage keys, plans, history, settings, recovery and calendar receipts remain. A new optional calendar version-1 field `logistics` is included in full backup v4. Old backups remain valid. Personal mode is opt-in; legacy windows and per-sport buffers are retained but inactive while enabled. Existing saved times without routine metadata are flagged, not erased.
 
 ## On iPhone
 1. Back up in Settings. Open Calendar, then **Personal scheduling & recovery defaults**.
