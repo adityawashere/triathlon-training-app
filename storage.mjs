@@ -1,8 +1,8 @@
 // Keep original localStorage keys. Never replace unreadable values with empty data.
-import {cleanProfile,isDate} from './training-tools.mjs?v=0621';
-import {planAnchor,sports,sessionWeek} from './planner.mjs?v=0621';
-import {cleanRecovery,emptyRecovery} from './recovery.mjs?v=0621';
-import {cleanCalendar,emptyCalendar} from './calendar.mjs?v=0621';
+import {cleanProfile,isDate} from './training-tools.mjs?v=063';
+import {planAnchor,sports,sessionWeek} from './planner.mjs?v=063';
+import {cleanRecovery,emptyRecovery} from './recovery.mjs?v=063';
+import {cleanCalendar,emptyCalendar} from './calendar.mjs?v=063';
 export const CALENDAR_KEY='triathlon-calendar-v06';
 export const RECOVERY_KEY='triathlon-recovery-v05';
 export const PLAN_KEY='triathlon-plan-v04',PROFILE_KEY='triathlon-profile';

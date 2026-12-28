@@ -112,3 +112,7 @@ textarea{border-radius:10px;border:1px solid #9cb5a8;padding:10px;color:var(--in
 #calProposal form{min-width:0}
 #calProposal button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:350px){.cal-event{grid-template-columns:minmax(0,1fr)}}
+
+/* Calendar date/time controls must shrink within narrow iOS grid cells. */
+.cal-pair>*{min-width:0}.cal-pair input,.cal-pair select,#calContextForm input[type=date],#calManualForm input[type=date],#calProposal input[type=date],#calProposal input[type=time]{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
+.schedule-comparison{display:grid;gap:4px;overflow-wrap:anywhere}.schedule-comparison p{margin:4px 0}.schedule-date-move{font-size:.85rem;color:var(--ink);border:1px solid var(--accent);border-radius:6px;padding:6px 8px}.cal-option form{min-width:0}.cal-option input{max-width:100%;box-sizing:border-box}
