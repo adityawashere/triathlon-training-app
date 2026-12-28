@@ -5,7 +5,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -32,6 +32,13 @@ jobs:
         env:
           BROWSER_ENGINE: ${{ matrix.engine }}
           UPGRADE_FROM_061: '1'
+      - run: node tests/browser.mjs
+        env:
+          BROWSER_ENGINE: ${{ matrix.engine }}
+          UPGRADE_FROM_062: '1'
+      - run: node tests/scheduling-review.mjs
+        env:
+          BROWSER_ENGINE: ${{ matrix.engine }}
       - run: node tests/cache-skew.mjs
         env:
           BROWSER_ENGINE: ${{ matrix.engine }}

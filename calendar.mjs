@@ -1,9 +1,9 @@
 // Local, deterministic calendar/scheduling engine. No calendar titles or IDs
 // from outside the dedicated training calendar are needed.
-import {dayAdd,localDay,sessionWeek,sports} from './planner.mjs?v=062';
-import {isDate,movePlan} from './training-tools.mjs?v=062';
-import {cleanLogistics,cleanMode,isRecoveryDay,dayRules,modesFor,personalRoutine,weatherFor} from './logistics.mjs?v=062';
-import {prescribe} from './coaching.mjs?v=062';
+import {dayAdd,localDay,sessionWeek,sports} from './planner.mjs?v=0621';
+import {isDate,movePlan} from './training-tools.mjs?v=0621';
+import {cleanLogistics,cleanMode,isRecoveryDay,dayRules,modesFor,personalRoutine,weatherFor} from './logistics.mjs?v=0621';
+import {prescribe} from './coaching.mjs?v=0621';
 export const ZONE='America/New_York';
 export const DAY=86400000,MIN=60000;
 const HOUR=60*MIN;
@@ -282,14 +282,23 @@ export function candidates(plan,c,id,context={},limit=6){
  out.sort((a,b)=>a.score-b.score||a.slots[0].start.localeCompare(b.slots[0].start));
  if(limit===1)return out.slice(0,1);const dates=new Set(),distinct=out.filter(x=>{if(dates.has(x.date))return false;dates.add(x.date);return true;});return [...distinct,...out.filter(x=>!distinct.includes(x))].slice(0,limit);
 }
-export function exactPlacement(plan,c,id,date,time,context={},shorter=false){
+// Explicit Calendar edits can reduce duration, never silently add training load.
+export function editableGroup(plan,c,id){const s=plan.find(x=>x.id===id);if(!s)throw Error('Workout no longer exists.');return groupFor(plan,c,s);}
+function editedGroup(group,edit){
+ const minutes=typeof edit==='number'?edit:edit===true?Math.max(5,Math.floor(group[0].minutes*.65/5)*5):group[0].minutes;
+ if(!Number.isInteger(minutes)||minutes<5||minutes>group[0].minutes)throw Error('Choose whole minutes from 5 to the currently prescribed duration. Use Training to review increases.');
+ if(minutes!==group[0].minutes&&group.length!==1)throw Error('Edit linked workout durations in Training first.');
+ return minutes===group[0].minutes?group:group.map(x=>({...x,minutes}));
+}
+export function exactPlacement(plan,c,id,date,time,context={},edit=false){
  const s=plan.find(x=>x.id===id);if(!s||!isDate(date)||monday(date)!==monday(s.date)||Math.abs(Date.parse(date)-Date.parse(s.date))>3*DAY)throw Error('Choose a date within three days and the same calendar week.');
- const group=groupFor(plan,c,s);if(shorter&&group.length!==1)throw Error('Shorten brick components in Training first.');
- const proposed=shorter?group.map(x=>({...x,minutes:Math.max(5,Math.floor(x.minutes*.65/5)*5)})):group;
- const revised=shorter?plan.map(x=>x.id===s.id?proposed[0]:x):plan;
+ const group=groupFor(plan,c,s);if(locked(c,group,date))throw Error('Unlock this workout or date before editing.');if(personalOn(c)&&isRecoveryDay(c.logistics,date))throw Error('This is a protected recovery day. Choose another date or review the recovery-day setting.');const proposed=editedGroup(group,edit);
+ const changed=proposed[0].minutes!==group[0].minutes;
+ const revised=changed?plan.map(x=>x.id===s.id?proposed[0]:x):plan;
  const option=personalOn(c)?personalCandidates(revised,c,revised.find(x=>x.id===id),context,false,{date,minute:timeMinute(time)})[0]:validateCandidate(plan,c,proposed,slotFor(proposed,date,wallTime(date,timeMinute(time)),c.preferences),context);
  if(!option)throw Error('Time does not satisfy availability, buffers, recovery or training constraints.');
- if(shorter)option.shorter=true;return option;
+ if(edit===true&&changed)option.shorter=true;else if(changed)option.manualMinutes=proposed[0].minutes;
+ if(changed)option.warnings.unshift('Reduces prescribed volume from '+group[0].minutes+' to '+proposed[0].minutes+' minutes.');return option;
 }
 export function shortOptions(plan,c,id,context={}){
  const s=plan.find(x=>x.id===id);if(!s||s.minutes<15)return [];let group;try{group=groupFor(plan,c,s);}catch{return [];}if(group.length!==1)return [];
@@ -300,12 +309,12 @@ export function applyPlacement(plan,c,id,option,context={}){
  const group=groupFor(plan,c,s,personalOn(c)&&option?.ids?.length===2);if(!option||option.ids.join('|')!==group.map(x=>x.id).join('|'))throw Error('Workout group changed. Review again.');
  if(monday(option.date)!==monday(group[0].date)||Math.abs(Date.parse(option.date)-Date.parse(group[0].date))>3*DAY)throw Error('Placement must remain in the original calendar week.');
  const start=Date.parse(option.slots[0].start);
- if(option.shorter&&group.length!==1)throw Error('Shortened brick is not supported.');
- const proposed=option.shorter?group.map(x=>({...x,minutes:Math.max(5,Math.floor(x.minutes*.65/5)*5)})):group;
+ if(option.manualMinutes!==undefined&&(typeof option.manualMinutes!=='number'||option.shorter))throw Error('Invalid duration edit.');
+ const proposed=editedGroup(group,option.manualMinutes??!!option.shorter);
  const routine=personalOn(c)?personalRoutine(c.logistics,proposed,option.date,start,option.slots.map(x=>x.location),wallTime,context.now??Date.now(),c.preferences.brickTransition):null;
  const slots=routine?.slots??slotFor(proposed,option.date,start,c.preferences);
  if(JSON.stringify(slots)!==JSON.stringify(option.slots)||!validateCandidate(plan,c,proposed,slots,context,undefined,routine))throw Error('Availability or training changed. Review a new placement.');
- const next=option.date===s.date&&!option.shorter?plan:movePlan(plan,group[0].id,option.date,proposed[0].minutes,context.race,{today:context.today??localDay()}).plan;
+ const next=option.date===s.date&&proposed[0].minutes===group[0].minutes?plan:movePlan(plan,group[0].id,option.date,proposed[0].minutes,context.race,{today:context.today??localDay()}).plan;
  const ids=new Set(slots.map(a=>a.id));return {plan:next,calendar:cleanCalendar({...c,assignments:[...c.assignments.filter(a=>!ids.has(a.id)),...slots]})};
 }
 export function weekProposal(plan,c,date,context={}){

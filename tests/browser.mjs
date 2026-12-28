@@ -12,9 +12,10 @@ import * as cal from '../calendar.mjs';
 
 const root=resolve('.');
 const temp=mkdtempSync(join(tmpdir(),'triathlon-upgrade-'));
+const from062=process.env.UPGRADE_FROM_062==='1';
 const from061=process.env.UPGRADE_FROM_061==='1';
 const from060=process.env.UPGRADE_FROM_060==='1';
-const baseline=from061?'e2ee755066ae1e16d65504f66a3b76c526d63d8d':from060?'b293063671e8287d9fcd0273cd58853e0cd0da33':'376461713f2a8bcf26bdb3867de6003b8264333a';
+const baseline=from062?'35846cde5466d98d5ddcf7aa45945ce049b4c5a7':from061?'e2ee755066ae1e16d65504f66a3b76c526d63d8d':from060?'b293063671e8287d9fcd0273cd58853e0cd0da33':'376461713f2a8bcf26bdb3867de6003b8264333a';
 if(process.env.TRIATHLON_BASELINE_DIR){for(const file of readdirSync(process.env.TRIATHLON_BASELINE_DIR))if(/\.(mjs|js|html|css|webmanifest|fit|zip)$/.test(file))cpSync(join(process.env.TRIATHLON_BASELINE_DIR,file),join(temp,file));}
 else{execFileSync('git',['archive','--format=tar','--output',join(temp,'baseline.tar'),baseline]);execFileSync('tar',['-xf',join(temp,'baseline.tar'),'-C',temp]);rmSync(join(temp,'baseline.tar'));}
 const server=spawn('python3',['-m','http.server','8123','--bind','127.0.0.1'],{cwd:temp,stdio:'ignore'});
@@ -38,7 +39,7 @@ try{
  await page.goto(url);await waitText(page,'todaySummary','0 saved');
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
  const oldCache=(await cached(page)).find(k=>k.startsWith('triathlon-shell-'));
- assert.ok(oldCache&&oldCache===(from061?'triathlon-shell-v061':from060?'triathlon-shell-v060-rc1':'triathlon-shell-v050-rc1'));
+ assert.ok(oldCache&&oldCache===(from062?'triathlon-shell-v062':from061?'triathlon-shell-v061':from060?'triathlon-shell-v060-rc1':'triathlon-shell-v050-rc1'));
  const start=dayAdd(localDay(),-7),race=dayAdd(start,339);
  await nav(page,'settings');
  for(const [key,value] of Object.entries({ftp:'167',run5k:'29',swim100:'117',race,goal:'Synthetic browser fixture'}))await page.locator('#profile [name='+key+']').fill(value);
@@ -70,8 +71,8 @@ try{
  await page.locator('#checkinForm button[type=submit]').click();await waitText(page,'checkinStatus','Check-in saved');
  const originalRecovery=await recovery(page);assert.ok(originalRecovery.days.length);
  let savedPriorCal=null;
- if(from060||from061){await nav(page,'calendar');await page.locator('#calendarPrefs > summary').click();await page.locator('#calendarPrefsForm button[type=submit]').click();await waitText(page,'calPrefsStatus','Training preferences saved');savedPriorCal=await calendar(page);assert.ok(savedPriorCal.preferences.confirmed);}
- console.log('PASS: '+(from061?'v0.6.1':from060?'v0.6':'v0.5')+' seed, FIT/ZIP import, duplicate detection, edited plan, recovery and history');
+ if(from060||from061||from062){await nav(page,'calendar');await page.locator('#calendarPrefs > summary').click();await page.locator('#calendarPrefsForm button[type=submit]').click();await waitText(page,'calPrefsStatus','Training preferences saved');savedPriorCal=await calendar(page);assert.ok(savedPriorCal.preferences.confirmed);}
+ console.log('PASS: '+(from062?'v0.6.2':from061?'v0.6.1':from060?'v0.6':'v0.5')+' seed, FIT/ZIP import, duplicate detection, edited plan, recovery and history');
 
  // Replace the server's assets in-place at the same origin. The prior IndexedDB,
  // localStorage and service-worker caches must survive a real version change.
@@ -84,17 +85,26 @@ try{
   await reg.update();
   if(navigator.serviceWorker.controller===old)await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('New worker did not take control')),15000))]);
  });
- await page.waitForFunction(async()=>{const keys=await caches.keys();return navigator.serviceWorker.controller?.state==='activated'&&keys.includes('triathlon-shell-v062')&&keys.filter(k=>k.startsWith('triathlon-shell-')).length===1;});
+ await page.waitForFunction(async()=>{const keys=await caches.keys();return navigator.serviceWorker.controller?.state==='activated'&&keys.includes('triathlon-shell-v0621')&&keys.filter(k=>k.startsWith('triathlon-shell-')).length===1;});
  console.log('Worker updated; cached index and script versions:',await page.evaluate(async()=>{
-  const c=await caches.open('triathlon-shell-v062');
-  return {index:(await (await c.match('./')).text()).includes('id="extendPlan"'),planner:(await (await c.match('./planner-ui.mjs?v=062')).text()).includes('extendPlan')};
+  const c=await caches.open('triathlon-shell-v0621');
+  return {index:(await (await c.match('./')).text()).includes('id="extendPlan"'),planner:(await (await c.match('./planner-ui.mjs?v=0621')).text()).includes('extendPlan')};
  }));
  await page.reload({waitUntil:'networkidle'});await waitText(page,'todaySummary','3 saved');
  assert.deepEqual(await plan(page),originalPlan);assert.deepEqual(await profile(page),originalProfile);assert.deepEqual(await recovery(page),originalRecovery);
  assert.ok(!(await cached(page)).includes(oldCache));
- assert.equal(await page.locator('html').getAttribute('data-release'),'062');
+ assert.equal(await page.locator('html').getAttribute('data-release'),'0621');
  assert.ok(await page.locator('#appBootStatus').isHidden());
- if(from060||from061)assert.deepEqual(await calendar(page),savedPriorCal);
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+ await nav(page,'settings');
+ assert.equal(await page.locator('#appearance').inputValue(),'dark');
+ await page.locator('#appearance').selectOption('light');
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+ await page.reload();await waitText(page,'todaySummary','3 saved');
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+ await nav(page,'settings');await page.locator('#appearance').selectOption('dark');
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+ if(from060||from061||from062)assert.deepEqual(await calendar(page),savedPriorCal);
  await nav(page,'calendar');assert.ok(await page.locator('#calendar').isVisible());assert.equal(await page.locator('#calGrid .cal-day').count(),7);
  await nav(page,'training');await page.locator('#extendPlan').waitFor();
  assert.equal(await page.locator('#planList article').count(),28);
@@ -248,7 +258,22 @@ try{
  await scard.getByRole('button',{name:'Find a time'}).click();
  await page.locator('#calProposal form').waitFor();
  await page.locator('#calProposal form input[type=time]').fill('07:30');
- await page.locator('#calProposal form button').click();await waitText(page,'calStatus','Schedule saved locally');
+ const beforePreview=await calendar(page);
+ await page.locator('#calProposal form button').click();
+ await page.getByRole('button',{name:'Confirm edited time'}).waitFor();
+ assert.deepEqual(await calendar(page),beforePreview);assert.deepEqual(await plan(page),editedPlan);
+ await page.getByRole('button',{name:'Dismiss / keep current'}).click();
+ assert.deepEqual(await calendar(page),beforePreview);assert.deepEqual(await plan(page),editedPlan);
+ await scard.getByRole('button',{name:'Edit schedule'}).click();
+ await page.locator('#calProposal form input[type=time]').fill('07:30');
+ await page.locator('#calProposal form button').click();
+ await page.getByRole('button',{name:'Confirm edited time'}).waitFor();
+ await page.locator('#calProposal form input[type=time]').fill('07:35');
+ assert.equal(await page.getByRole('button',{name:'Confirm edited time'}).count(),0);
+ await page.locator('#calProposal form input[type=time]').fill('07:30');
+ await page.locator('#calProposal form button').click();
+ await page.getByRole('button',{name:'Confirm edited time'}).click();
+ await waitText(page,'calStatus','Schedule saved locally');
  let calendarPlan=await plan(page);assert.deepEqual(calendarPlan,editedPlan);
  const assigned=(await calendar(page)).assignments.find(a=>a.id===sample.id);assert.ok(assigned);
  await page.locator('#calManualForm [name=start]').fill('07:30');
@@ -282,20 +307,40 @@ try{
  await waitText(page,'calAgenda','Routine needs review');
  await page.locator('#calAgenda [data-session="'+sample.id+'"]').getByRole('button',{name:'Find alternatives'}).click();
  await page.locator('#calProposal .cal-option').first().waitFor();
- await page.locator('#calProposal .cal-option').first().getByRole('button').click();
+ await page.locator('#calProposal .cal-option').first().getByRole('button',{name:/^Approve /}).click();
  await waitText(page,'calStatus','Schedule saved locally');
  await page.waitForFunction(id=>JSON.parse(localStorage.getItem('triathlon-calendar-v06')).assignments.find(x=>x.id===id)?.location,sample.id);
  calendarPlan=await plan(page);
+ // A proposed edit from a suggested slot must remain uncommitted when dismissed.
  const savedCalendar=await calendar(page);
+ await page.locator('#calAgenda [data-session="'+sample.id+'"]').getByRole('button',{name:'Edit schedule'}).click();
+ await page.locator('#calProposal .cal-option').first().getByRole('button',{name:'Edit this time'}).click();
+ assert.ok(await page.locator('#calProposal input[type=number]').inputValue());
+ await page.getByRole('button',{name:'Dismiss / keep current'}).click();
+ assert.deepEqual(await calendar(page),savedCalendar);assert.deepEqual(await plan(page),calendarPlan);
  assert.ok(savedCalendar.assignments.find(x=>x.id===sample.id)?.location);
  assert.equal(savedCalendar.receipts[0].eventId,legacyCalendar.receipts[0].eventId);
  console.log('PASS: personal defaults, validate without mutation, protected recovery, approved personal placement and preservation of legacy receipt');
  await page.setViewportSize({width:320,height:680});try{await page.waitForFunction(()=>document.documentElement.scrollWidth<=window.innerWidth);}catch(e){console.error('Horizontal overflow:',await page.evaluate(()=>Array.from(document.querySelectorAll('*')).filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,15).map(e=>[e.tagName,e.id,e.className,e.getBoundingClientRect().right])));throw e;}
+ for(const tab of ['today','training','performance','recovery','nutrition','settings','calendar']){
+  await nav(page,tab);
+  assert.ok(await page.locator('#'+tab).isVisible());
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Overflow in '+tab);
+ }
+ const contrasts=await page.evaluate(()=>{
+  const rgb=x=>x.match(/[\d.]+/g).slice(0,3).map(Number),lum=c=>rgb(c).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0),
+   ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+  return ['.nav button[aria-pressed=true]','.cal-day[aria-pressed=true]','.cal-coverage','.cal-event'].map(sel=>{const e=document.querySelector(sel);if(!e)return 21;const c=getComputedStyle(e);return ratio(c.color,c.backgroundColor);});
+ });
+ assert.ok(contrasts.every(n=>n>=4.5),JSON.stringify(contrasts));
  await page.setViewportSize({width:390,height:844});
+ console.log('PASS: all mobile tabs and representative dark text contrast');
  console.log('PASS: calendar day/week/month, private availability import, exact placement, busy conflict, verified receipt and deduplication, mobile layout');
 
  // Offline persistence and extension; export a full backup without network.
+ await nav(page,'settings');await page.locator('#appearance').selectOption('light');
  await context.setOffline(true);await page.reload();await waitText(page,'todaySummary','3 saved');
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
  assert.deepEqual(await plan(page),calendarPlan);assert.deepEqual(await recovery(page),savedRecovery);assert.deepEqual(await calendar(page),savedCalendar);
  await nav(page,'calendar');await page.locator('#calDate').fill(calendarPlan.find(x=>x.id===sample.id).date);await waitText(page,'calAgenda','Google event receipt saved');
  await nav(page,'recovery');await waitText(page,'readinessDetail','Easy training recommended');
@@ -307,7 +352,7 @@ try{
  const downloadPromise=page.waitForEvent('download');await page.locator('#backup').click();const download=await downloadPromise;
  const backupPath=join(temp,'synthetic-export.json');await download.saveAs(backupPath);
  const backup=JSON.parse(readFileSync(backupPath,'utf8'));
- assert.equal(backup.version,4);assert.deepEqual(backup.calendar,savedCalendar);assert.deepEqual(backup.recovery,savedRecovery);assert.equal(backup.workouts.length,3);assert.deepEqual(backup.plan,offlinePlan);assert.deepEqual(backup.profile,editedProfile);
+ assert.equal(backup.version,4);assert.equal(backup.appearance,'light');assert.deepEqual(backup.calendar,savedCalendar);assert.deepEqual(backup.recovery,savedRecovery);assert.equal(backup.workouts.length,3);assert.deepEqual(backup.plan,offlinePlan);assert.deepEqual(backup.profile,editedProfile);
  console.log('PASS: offline reload, extension and full backup');
 
  // Restore into an independent empty browser profile; duplicates do not multiply.
@@ -316,6 +361,7 @@ try{
  await nav(restored,'settings');await restored.locator('#restoreFile').setInputFiles(backupPath);
  await waitText(restored,'restoreStatus','Restored 3; duplicates 0');
  await waitText(restored,'todaySummary','3 saved');
+ assert.equal(await restored.locator('html').getAttribute('data-theme'),'light');
  assert.deepEqual(await profile(restored),editedProfile);assert.deepEqual(await recovery(restored),savedRecovery);assert.deepEqual(await calendar(restored),savedCalendar);
  assert.deepEqual(await plan(restored),offlinePlan.map(x=>({...x,feedback:x.feedback??''})));
  await restored.locator('#restoreFile').setInputFiles(backupPath);
