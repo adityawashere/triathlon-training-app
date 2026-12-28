@@ -1,13 +1,13 @@
-import {initCalendar,renderCalendar} from './calendar-ui.mjs?v=061';
-import {initRecovery,renderRecovery} from './recovery-ui.mjs?v=061';
-import {initPlanner,renderPlanner,openWorkout} from './planner-ui.mjs?v=061';
-import {fullBackup} from './restore.mjs?v=061';
-import {loadPlan,loadProfile,saveProfile,replaceLocalState,loadRecovery,loadCalendar} from './storage.mjs?v=061';
-import {updateProfile} from './training-tools.mjs?v=061';
-import {saveHistory,readHistory,weekly} from './history.mjs?v=061';
-import { LIMIT, printable, clock } from './metrics.mjs?v=061';
+import {initCalendar,renderCalendar} from './calendar-ui.mjs?v=062';
+import {initRecovery,renderRecovery} from './recovery-ui.mjs?v=062';
+import {initPlanner,renderPlanner,openWorkout} from './planner-ui.mjs?v=062';
+import {fullBackup} from './restore.mjs?v=062';
+import {loadPlan,loadProfile,saveProfile,replaceLocalState,loadRecovery,loadCalendar} from './storage.mjs?v=062';
+import {updateProfile} from './training-tools.mjs?v=062';
+import {saveHistory,readHistory,weekly} from './history.mjs?v=062';
+import { LIMIT, printable, clock } from './metrics.mjs?v=062';
 const $=id=>document.getElementById(id);
-if(document.documentElement.dataset.release!=='061')throw Error('App shell and script release mismatch. Reopen the app online without clearing data.');
+if(document.documentElement.dataset.release!=='062')throw Error('App shell and script release mismatch. Reopen the app online without clearing data.');
 const files=$('files'), status=$('status'), units=$('units');
 let data=[], busy=false, worker, sequence=0;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
@@ -60,7 +60,7 @@ function work(items,sample,stamp){
   if(!items.length){setBusy(false);render();return;}
   worker?.terminate();
   try {
-    worker=new Worker('./worker.js?v=061');
+    worker=new Worker('./worker.js?v=062');
     const finish=()=>{worker?.terminate();worker=undefined;setBusy(false);render();};
     worker.onmessage=async e=>{
       if(stamp!==sequence)return;

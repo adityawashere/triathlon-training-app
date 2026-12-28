@@ -1,3 +1,11 @@
+# Project status — v0.6.2 scheduling development
+
+## v0.6.2 (development only)
+- Implemented opt-in personal logistics, weekday deadlines and Friday flexibility, weekend 07:00–07:30 wake range, protected recovery day, date overrides and locks, shared gym routines, brick travel, local sleep and weather constraints, Validate/Repair/Optimize review, Today/Calendar routine summaries, and full backup v4 extension. See [Scheduling guide](SCHEDULING_GUIDE.md).
+- Existing plan, workout history, recovery, settings, calendar receipt data and old backups preserved. No automatic workout or Google Calendar changes. Free noncommercial Open-Meteo is optional with coarse city location only; no credentials or personal records in source.
+- Existing Node regression and new scheduling tests passed locally. Final application commit `6696396fc11d9ee66116b1c4466abe511682322b` passed [GitHub Actions run 52342331213](https://github.com/adityawashere/triathlon-training-app/actions/runs/52342331213): both Chromium and WebKit, regression, personal logistics, browser upgrades from v0.5, v0.6 and v0.6.1, offline reload, backup/restore, 320px layout and stale-cache reproduction. Earlier test run exposed stale placement confirmation status and narrow-screen overflow; both fixed and retested. Physical iPhone and live forecast pending. No production merge authorized. No v0.6.3 or v0.7 development. Cost $0.
+
+## Previous release record
 # Project status — v0.6.1 calendar hotfix
 
 ## Corrective release v0.6.1 — deployed December 26, 2026

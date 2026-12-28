@@ -1,9 +1,11 @@
-import {dayAdd,localDay,sports} from './planner.mjs?v=061';
-import {prescribe} from './coaching.mjs?v=061';
-import {assessReadiness} from './recovery.mjs?v=061';
-import {loadPlan,loadProfile,loadRecovery,loadCalendar,saveCalendar,savePlacement} from './storage.mjs?v=061';
-import {readHistory} from './history.mjs?v=061';
-import {ZONE,MIN,DAY,iso,wallTime,localDate,localTime,weekday,monday,timeLabel,timeMinute,emptyCalendar,cleanPreferences,cleanCalendar,parseAvailability,busyIntervals,coverageFor,assignmentStatus,conflictFor,candidates,shortOptions,exactPlacement,weekProposal,applyPlacement,publication,parseReceipts,makeICS} from './calendar.mjs?v=061';
+import {renderPersonal,showRoutine,routineText,recoveryCard,lockWorkout} from './logistics-ui.mjs?v=062';
+import {isRecoveryDay} from './logistics.mjs?v=062';
+import {dayAdd,localDay,sports} from './planner.mjs?v=062';
+import {prescribe} from './coaching.mjs?v=062';
+import {assessReadiness} from './recovery.mjs?v=062';
+import {loadPlan,loadProfile,loadRecovery,loadCalendar,saveCalendar,savePlacement} from './storage.mjs?v=062';
+import {readHistory} from './history.mjs?v=062';
+import {ZONE,MIN,DAY,iso,wallTime,localDate,localTime,weekday,monday,timeLabel,timeMinute,emptyCalendar,cleanPreferences,cleanCalendar,parseAvailability,busyIntervals,coverageFor,assignmentStatus,conflictFor,candidates,combinedOptions,scheduleRoutine,shortOptions,exactPlacement,weekProposal,applyPlacement,publication,parseReceipts,makeICS} from './calendar.mjs?v=062';
 
 const $=id=>document.getElementById(id);
 const el=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;if(cls)n.className=cls;return n;};
@@ -43,7 +45,7 @@ function grid(plan,c,profile){
   b.append(el('strong',String(+d.slice(8))));
   const chips=el('span',undefined,'cal-chip-row');for(const s of items.slice(0,4)){const ch=el('span',abbr[s.sport],'cal-chip');ch.dataset.sport=s.sport;ch.dataset.status=s.status;chips.append(ch);}b.append(chips);
   if(view==='week'&&items.length)b.append(el('small',items.filter(s=>s.status!=='skipped').reduce((n,s)=>n+s.minutes,0)+'m'));
-  if(getBusyFor(c,d).length)b.append(el('small','Busy'));if(profile.race===d)b.append(el('small','Race'));
+  if(isRecoveryDay(c.logistics,d))b.append(el('small','Rest'));if(getBusyFor(c,d).length)b.append(el('small','Busy'));if(profile.race===d)b.append(el('small','Race'));
   g.append(b);
  }
  root.append(g);const legend=el('div',undefined,'cal-legend');for(const k of sports){const span=el('span',abbr[k]+' · '+names[k],'sport-tag');span.dataset.sport=k;legend.append(span);}legend.append(el('span','Busy time · gray'));root.append(legend);
@@ -57,9 +59,11 @@ function coverageCard(c,start,end,now){
 function renderToday(plan,c,today,now){
  const root=$('todayCalendar');root.replaceChildren();
  const sessions=plan.filter(s=>s.date===today&&s.status==='planned'),timed=sessions.filter(s=>assignmentStatus(s,c.assignments.find(a=>a.id===s.id))==='scheduled');
+ const recovery=recoveryCard(c.logistics,today,()=>{clearReview();renderCalendar();},{today:true});if(recovery)root.append(recovery);
  if(!sessions.length)return;
  const box=el('div',undefined,'weekly-progress');box.append(el('h3','Today’s schedule'));
  if(timed.length)for(const s of timed){const a=c.assignments.find(x=>x.id===s.id),f=conflictFor(plan,c,s,now);box.append(el('p',localTime(a.start)+' · '+names[s.sport]+' · '+s.minutes+' min'+(f.conflicts.length?' · conflict':f.coverage!=='complete'?' · availability '+f.coverage:''),'fine'));}
+ if(c.logistics?.enabled){const seen=new Set();for(const s of timed){const r=scheduleRoutine(plan,c,s,now);if(r&&!seen.has(r.slots[0].id)){seen.add(r.slots[0].id);box.append(showRoutine(r));}}}
  if(sessions.length!==timed.length)box.append(el('p',(sessions.length-timed.length)+' session(s) need a time or review.','fine'));
  box.append(action('Open calendar',()=>{selected=today;view='day';document.querySelector('nav [data-tab=calendar]').click();}));root.append(box);
 }
@@ -69,13 +73,14 @@ function overview(plan,c,now){
  for(const [v,t] of [[duration(planned.reduce((n,s)=>n+s.minutes,0)),'Training this week'],[String(planned.filter(s=>s.status==='planned'&&assignmentStatus(s,c.assignments.find(a=>a.id===s.id))!=='scheduled').length),'Need time'],[String(planned.filter(s=>conflictFor(plan,c,s,now).conflicts.length).length),'Known conflicts']]){
   const x=el('div');x.append(el('strong',v),el('span',t));stats.append(x);
  }root.append(stats);
- if(!c.preferences.confirmed)root.append(el('p','Training windows are provisional until saved.','fine'));
+ if(!c.preferences.confirmed&&!c.logistics?.enabled)root.append(el('p','Training windows are provisional until saved.','fine'));
 }
 function agenda(plan,c,profile,now){
  const root=$('calAgenda');root.replaceChildren();let dates=[selected];
  if(view==='week'&&weekAgenda)dates=Array.from({length:7},(_,i)=>dayAdd(monday(selected),i));
  for(const date of dates){
   const day=el('section',undefined,'cal-agenda-day');day.append(el('h3',pretty(date)));
+  const recovery=recoveryCard(c.logistics,date,()=>{clearReview();renderCalendar();});if(recovery)day.append(recovery);
   if(profile.race===date)day.append(el('p','Race day · no additional training scheduled.','fine'));
   const entries=getBusyFor(c,date).map(b=>({start:b.start,busy:b}));
   for(const s of plan.filter(x=>x.date===date)){
@@ -90,16 +95,19 @@ function agenda(plan,c,profile,now){
    const f=conflictFor(plan,c,s,now),receipt=c.receipts.find(r=>r.id===s.id);
    col.textContent=state==='scheduled'||state==='completed'?rangeTime(Date.parse(a.start),Date.parse(a.start)+s.minutes*MIN,date):state==='needs review'?'Time changed':'Unscheduled';
    body.append(el('h4',prescribe(s,profile).title),el('p',names[s.sport]+' · '+s.minutes+' min · '+s.status+(s.priority?' · '+s.priority:'')));
+   if(c.logistics?.enabled&&a?.location){body.append(el('p','Location: '+(a.location==='gym'&&s.sport==='running'?'Gym treadmill':a.location),'fine'));const r=scheduleRoutine(plan,c,s,now);if(r&&r.slots[0].id===s.id)body.append(showRoutine(r));}
    if(f.conflicts.length){card.dataset.conflict='true';body.append(el('p',f.conflicts.join(' '),'error'));}
    if(state==='needs review')body.append(el('p','Plan date, duration or status changed. Old calendar time is not used for publishing.','fine'));
    if(f.coverage&&f.coverage!=='complete')body.append(el('p','External availability: '+f.coverage,'fine'));
    if(receipt)body.append(el('p','Google event receipt saved'+(state!=='scheduled'&&s.status!=='completed'||a&&receipt.start!==a.start?' · review external update':''),'fine'));
    if(c.prepared.some(p=>p.id===s.id))body.append(el('p','ICS prepared; import not confirmed.','fine'));
    body.append(action('Workout details',()=>openSession(s)));
-   if(s.status==='planned'){body.append(action(state==='scheduled'?'Find alternatives':'Find a time',()=>reviewSingle(s.id),'primary'));if(a)body.append(action('Clear time',()=>{
+   if(s.status==='planned'){const lock=lockWorkout(c,s,()=>{clearReview();renderCalendar();});if(lock)body.append(lock);body.append(action(state==='scheduled'?'Find alternatives':'Find a time',()=>reviewSingle(s.id),'primary'));if(a)body.append(action('Clear time',()=>{
     try{if(!confirm('Clear this local time? Any Google event is unchanged and needs separate review.'))return;const c=loadCalendar(),plan=loadPlan(),session=plan.find(x=>x.id===s.id);if(!session||session.status!=='planned')throw Error('Workout changed.');
     const partner=session.brick?plan.find(x=>x.date===session.date&&x.sport==='cycling'):session.sport==='cycling'?plan.find(x=>x.date===session.date&&x.brick):null;
-    const ids=new Set([s.id,...(partner?[partner.id]:[])]);saveCalendar({...c,assignments:c.assignments.filter(x=>!ids.has(x.id))});status('Local time cleared.');clearReview();renderCalendar();
+    const ids=new Set([s.id,...(partner?[partner.id]:[]),...(c.assignments.find(a=>a.id===s.id)?.routine??[])]);
+    if(c.logistics?.enabled&&(c.logistics.dayLocks.includes(s.date)||[...ids].some(id=>c.logistics.locks.includes(id))))throw Error('Unlock this workout/date before clearing its time.');
+    saveCalendar({...c,assignments:c.assignments.filter(x=>!ids.has(x.id))});status('Local time cleared.');clearReview();renderCalendar();
     }catch(e){status(e.message);}
    }));}
    card.append(col,body);day.append(card);
@@ -119,39 +127,50 @@ function changeSummary(o,plan){
 }
 function proposalBox(){const r=$('calProposal');r.replaceChildren();r.hidden=false;return r;}
 async function reviewSingle(id){
+ status('Checking current availability…');
  try{
   const snapshot=await contextNow(),{plan,calendar,context}=snapshot,s=plan.find(x=>x.id===id);if(!s)throw Error('Workout no longer exists.');
-  const root=proposalBox();root.append(el('h3','Schedule '+names[s.sport]),el('p','Current: '+s.date+' · '+s.minutes+' min. Changes are proposals only.','fine'));
-  if(!calendar.preferences.confirmed){root.append(el('p','Save your training windows first.'));$('calendarPrefs').open=true;return;}
-  const options=candidates(plan,calendar,id,context,5),short=shortOptions(plan,calendar,id,context);
+  const root=proposalBox();status('');root.append(el('h3','Schedule '+names[s.sport]),el('p','Current: '+s.date+' · '+s.minutes+' min. Changes are proposals only.','fine'));
+  if(!calendar.preferences.confirmed&&!calendar.logistics?.enabled){root.append(el('p','Save your training windows first.'));$('calendarPrefs').open=true;return;}
+  const options=candidates(plan,calendar,id,context,5),combined=combinedOptions(plan,calendar,id,context),short=shortOptions(plan,calendar,id,context);
   const approve=async o=>{
+   status('Checking placement…');
    try{let fresh=await contextNow();if(JSON.stringify(fresh.plan)!==JSON.stringify(snapshot.plan)||JSON.stringify(fresh.calendar)!==JSON.stringify(snapshot.calendar))throw Error('Schedule changed. Review new options.');
-    if(!confirm('Apply '+changeSummary(o,plan)+'? '+(o.coverage==='complete'?'Review last-minute commitments.':'Calendar coverage is '+o.coverage+'. Confirm you checked actual availability.')+' Google Calendar will not be changed.'))return;
+    if(!confirm('Apply '+changeSummary(o,plan)+'? '+(o.coverage==='complete'?'Review last-minute commitments.':'Calendar coverage is '+o.coverage+'. Confirm you checked actual availability.')+' '+(o.routine?routineText(o.routine)+' '+o.warnings.join(' '):'')+' Google Calendar will not be changed.'))return;
     fresh=await contextNow();if(JSON.stringify(fresh.plan)!==JSON.stringify(snapshot.plan)||JSON.stringify(fresh.calendar)!==JSON.stringify(snapshot.calendar))throw Error('Schedule changed. Review again.');
     const next=applyPlacement(fresh.plan,fresh.calendar,id,o,fresh.context);savePlacement(next.plan,next.calendar);selected=o.date;status('Schedule saved locally. Review publishing separately.');clearReview();await refresh();renderCalendar();
    }catch(e){status(e.message);}
   };
   if(!options.length)root.append(el('p','No full-duration time meets the saved constraints. Do not force a missed workout into another day.','fine'));
   for(const [i,o] of options.entries()){
-   const a=el('div',undefined,'cal-option');a.append(el('p',(i===0?'Preferred · ':'')+changeSummary(o,plan)),el('p','Availability: '+o.coverage+' · '+o.warnings.join(' '),'fine'),action('Approve '+pretty(o.date)+' '+localTime(o.slots[0].start),()=>approve(o)));root.append(a);
+   const a=el('div',undefined,'cal-option');a.append(el('p',(i===0?'Preferred · ':'')+changeSummary(o,plan)),el('p','Availability: '+o.coverage+' · '+o.warnings.join(' '),'fine'),action('Approve '+pretty(o.date)+' '+localTime(o.slots[0].start),()=>approve(o)));if(o.routine)a.append(showRoutine(o.routine));root.append(a);
   }
+  if(combined.length){const d=el('details');d.append(el('summary','Combine compatible gym workouts (one trip)'));for(const o of combined)d.append(el('p',changeSummary(o,plan)),showRoutine(o.routine),action('Approve shared gym routine',()=>approve(o)));root.append(d);}
   if(short.length){const d=el('details');d.append(el('summary','Shorter alternatives (optional)'));for(const o of short)d.append(el('p',changeSummary(o,plan)+' · '+o.warnings.join(' '),'fine'),action('Approve shorter option',()=>approve(o)));root.append(d);}
   const form=el('form',undefined,'stacked'),date=el('input'),time=el('input');date.type='date';date.value=s.date;date.required=true;time.type='time';time.value='07:00';time.required=true;const check=el('input');check.type='checkbox';const lab=el('label','Allow shorter version','cal-check');lab.prepend(check);form.append(label('Choose exact date',date),label('Start time',time),lab);const b=el('button','Review exact time');b.type='submit';form.append(b);form.onsubmit=e=>{e.preventDefault();try{const o=exactPlacement(plan,calendar,id,date.value,time.value,context,check.checked);approve(o);}catch(err){status(err.message);}};root.append(form);root.scrollIntoView({block:'start'});
  }catch(e){status(e.message);}
 }
 async function reviewWeek(){
+ status('Checking current availability…');
  try{
   const snapshot=await contextNow(),{plan,calendar,context}=snapshot;
-  const root=proposalBox();root.append(el('h3','Proposed weekly placements'));
-  if(!calendar.preferences.confirmed){root.append(el('p','Save your training windows first.'));$('calendarPrefs').open=true;return;}
-  const chosen=monday(selected),batch=weekProposal(plan,calendar,chosen,context);
+  const root=proposalBox();status('');root.append(el('h3','Proposed weekly placements'));
+  if(!calendar.preferences.confirmed&&!calendar.logistics?.enabled){root.append(el('p','Save your training windows first.'));$('calendarPrefs').open=true;return;}
+  const chosen=monday(selected),mode=calendar.logistics?.enabled?$('personalMode').value:'repair',ctx={...context,mode};
+  const batch=weekProposal(plan,calendar,chosen,ctx);
+  if(mode==='validate'&&calendar.logistics?.enabled){
+   root.append(el('p','Validation only — no workouts or times changed.'));
+   const sessions=plan.filter(s=>s.date>=chosen&&s.date<=dayAdd(chosen,6)&&s.status==='planned');
+   for(const s of sessions){const f=conflictFor(plan,calendar,s,context.now);root.append(el('p',pretty(s.date)+' · '+names[s.sport]+' · '+(f.state==='scheduled'&&!f.conflicts.length?'Ready for review':f.conflicts.join(' ')||f.state),'fine'));}
+   root.append(el('p',batch.unplaced.length+' future sessions need placement or review. Choose Repair to propose minimal changes.','fine'));return;
+  }
   if(!batch.options.length){root.append(el('p','No new placements. Existing times were not overwritten. '+batch.unplaced.length+' session(s) could not fit.'));return;}
-  for(const {option} of batch.options){root.append(el('p',changeSummary(option,plan)+' · '+option.coverage),el('p',option.warnings.join(' '),'fine'));}
-  root.append(el('p',batch.unplaced.length+' session(s) left unscheduled. Completed sessions and existing valid times are preserved. No workouts are shortened by the weekly proposal.','fine'));
+  for(const {option} of batch.options){root.append(el('p',changeSummary(option,plan)+' · '+option.coverage),el('p',option.warnings.join(' '),'fine'));if(option.routine)root.append(showRoutine(option.routine));}
+  root.append(el('p',batch.unplaced.length+' session(s) left unscheduled. Completed sessions and locked dates/workouts are preserved. Repair keeps valid times; Optimize may propose reviewed changes. No workouts are shortened by the weekly proposal.','fine'));
   root.append(action('Approve weekly placements',async()=>{
    try{if(!confirm('Apply '+batch.options.length+' placement groups? Confirm availability against your calendars. No Google Calendar changes yet.'))return;
     const fresh=await contextNow();if(JSON.stringify(fresh.plan)!==JSON.stringify(plan)||JSON.stringify(fresh.calendar)!==JSON.stringify(calendar))throw Error('Schedule changed. Review again.');
-    const result=weekProposal(fresh.plan,fresh.calendar,chosen,fresh.context);if(JSON.stringify(result.options)!==JSON.stringify(batch.options))throw Error('Availability or readiness changed. Review new options.');
+    const result=weekProposal(fresh.plan,fresh.calendar,chosen,{...fresh.context,mode});if(JSON.stringify(result.options)!==JSON.stringify(batch.options))throw Error('Availability or readiness changed. Review new options.');
     savePlacement(result.plan,result.calendar);status('Weekly placements saved.');clearReview();await refresh();renderCalendar();
    }catch(e){status(e.message);}
   },'primary'));root.scrollIntoView({block:'start'});
@@ -231,6 +250,8 @@ export async function renderCalendar({plan,rows,historyAvailable=true,refreshFor
   renderToday(plan,c,today,now);
   if($('calendar').hidden)return;
   current={plan,c,profile};
+  $('personalModes').hidden=!c.logistics?.enabled;$('calSuggestWeek').textContent=c.logistics?.enabled?($('personalMode').value==='validate'?'Validate week':'Review proposed week'):'Suggest week';
+  renderPersonal(c,selected,()=>{clearReview();renderCalendar();});
   const [start,end]=dateSpan();$('calDate').value=selected;$('calManualForm').elements.date.value=selected;$('calPeriod').textContent=view==='day'?pretty(selected):view==='month'?monthFmt.format(new Date(selected+'T12:00:00Z')):pretty(start)+' – '+pretty(end)+' · '+end.slice(0,4);
   for(const b of document.querySelectorAll('[data-cal-view]'))b.setAttribute('aria-pressed',String(b.dataset.calView===view));
   $('calWeekAgenda').hidden=view!=='week';$('calWeekAgenda').textContent=weekAgenda?'Show selected day':'Show week agenda';
@@ -242,7 +263,7 @@ export function initCalendar(reload,open){
  try{prefForm(loadCalendar());}catch(e){status(e.message);}
  $('calToday').onclick=()=>selectDay(localDay());$('calPrev').onclick=()=>movePeriod(-1);$('calNext').onclick=()=>movePeriod(1);$('calDate').onchange=()=>{if($('calDate').value)selectDay($('calDate').value);};
  for(const b of document.querySelectorAll('[data-cal-view]'))b.onclick=()=>{view=b.dataset.calView;weekAgenda=false;clearReview();renderCalendar();};
- $('calWeekAgenda').onclick=()=>{weekAgenda=!weekAgenda;renderCalendar();};$('calSuggestWeek').onclick=reviewWeek;
+ $('calWeekAgenda').onclick=()=>{weekAgenda=!weekAgenda;renderCalendar();};$('calSuggestWeek').onclick=reviewWeek;$('personalMode').onchange=()=>{clearReview();$('calSuggestWeek').textContent=$('personalMode').value==='validate'?'Validate week':'Review proposed week';};
  $('calendarPrefsForm').onsubmit=e=>{e.preventDefault();try{
   const f=e.target.elements,read=(prefix,day)=>{const a=f[prefix+'-start'].value,b=f[prefix+'-end'].value;if(!a&&!b)return null;if(!a||!b)throw Error('Fill both start and end or leave both blank.');return {day,start:timeMinute(a),end:timeMinute(b)};};
   const windows=[],facilities={swimming:[],strength:[]};for(let day=0;day<7;day++){

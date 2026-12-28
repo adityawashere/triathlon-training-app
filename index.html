@@ -1,18 +1,18 @@
 <!doctype html>
-<html lang="en" data-release="061">
+<html lang="en" data-release="062">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'self'; manifest-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'self' https://api.open-meteo.com; manifest-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <title>70.3 Training</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=061">
-<script type="module" src="app.js?v=061"></script>
+<link rel="stylesheet" href="style.css?v=062">
+<script type="module" src="app.js?v=062"></script>
 </head>
 <body>
 <main class="wrap">
-  <header class="top"><span class="wordmark">70.3 <span>TRAINING LAB</span></span><span class="private">v0.6.1 · On-device</span></header><nav class="nav" aria-label="Sections"><button data-tab="today">Today</button><button data-tab="calendar">Calendar</button><button data-tab="training">Training</button><button data-tab="performance">Performance</button><button data-tab="recovery">Recovery</button><button data-tab="nutrition">Nutrition</button><button data-tab="settings">Settings</button></nav>
+  <header class="top"><span class="wordmark">70.3 <span>TRAINING LAB</span></span><span class="private">v0.6.2 · On-device</span></header><nav class="nav" aria-label="Sections"><button data-tab="today">Today</button><button data-tab="calendar">Calendar</button><button data-tab="training">Training</button><button data-tab="performance">Performance</button><button data-tab="recovery">Recovery</button><button data-tab="nutrition">Nutrition</button><button data-tab="settings">Settings</button></nav>
 <p id="appBootStatus" role="status" class="fine">Loading this release… If this message stays visible, close and reopen the app while online. Do not clear website data.</p>
 <div id="appUpdateStatus" class="fine" role="status" hidden>A new version is ready. Save any edits first. <button id="reloadApp" type="button">Reload app</button></div>
 <section id="today" class="panel"><h2>Today</h2><p id="todaySummary">Loading history…</p><div id="todayReadiness"></div><div id="todayCalendar"></div><div id="weekProgress"></div><div id="dailyPlan"></div><button data-tab="training">Training plan and imports</button></section><div id="training"><section class="panel"><h2>Training plan</h2><details id="planSetup"><summary>Start or replace a training block</summary><label>Start date <input id="planStart" type="date"></label><button id="generatePlan">Generate first four weeks</button></details><button id="extendPlan" class="primary" hidden>Generate next four weeks</button><p id="planStatus" role="status"></p><p id="planGuidance"></p><label id="planBlockLabel" hidden>View training block <select id="planBlock"></select></label><div id="planList"></div><details><summary>Race roadmap and weekly targets (provisional)</summary><div id="raceRoadmap"></div></details><details id="assessmentPanel"><summary>Fitness assessments and training zones</summary><div id="assessments"></div>
@@ -50,8 +50,9 @@
 <div class="cal-toolbar"><button id="calPrev" aria-label="Previous period" type="button">‹</button><h3 id="calPeriod"></h3><button id="calNext" aria-label="Next period" type="button">›</button></div>
 <label class="cal-jump">Jump to date <input type="date" id="calDate"></label>
 <div id="calCoverage" role="status"></div><div id="calGrid"></div>
-<div id="calWeekSummary"></div><div class="actions"><button id="calWeekAgenda" type="button" hidden>Show week agenda</button><button id="calSuggestWeek" class="primary" type="button">Suggest week</button></div>
+<div id="calWeekSummary"></div><div id="personalModes" hidden><label>Scheduling mode <select id="personalMode"><option value="validate">Validate existing week</option><option value="repair">Repair / fit unscheduled workouts</option><option value="optimize">Optimize entire week (explicit review)</option></select></label></div><div class="actions"><button id="calWeekAgenda" type="button" hidden>Show week agenda</button><button id="calSuggestWeek" class="primary" type="button">Suggest week</button></div>
 <div id="calProposal" class="cal-review" hidden></div><p id="calStatus" role="status"></p><div id="calAgenda"></div>
+<details id="personalPrefs" class="recovery-section"><summary>Personal scheduling &amp; recovery defaults</summary><div id="personalPrefsBody"></div><p id="personalStatus" role="status"></p></details>
 <details id="calendarPrefs" class="recovery-section"><summary>Training windows and preferences</summary>
 <p class="fine">Review and save the provisional morning windows before using scheduling. Include time for sleep, commute, setup and showering. Blank windows mean no availability.</p>
 <form id="calendarPrefsForm" class="stacked"><div id="calendarWindows"></div>
