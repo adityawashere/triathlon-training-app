@@ -62,3 +62,9 @@ textarea{border-radius:10px;border:1px solid #9cb5a8;padding:10px;color:var(--in
 .cal-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.cal-pref-day{padding:8px 0;border-bottom:1px solid var(--rule)}.cal-pref-day h4{margin:3px 0 6px}.cal-pref-day input[type=time]{padding:7px 3px;width:100%;min-width:0}.cal-pref-day label{font-size:.78rem}.cal-pref-day .cal-pair{margin-bottom:5px}.cal-check{display:flex!important;align-items:center;gap:7px;line-height:1.4;margin:10px 0}.cal-check input[type=checkbox]{width:20px!important;min-height:20px;min-width:20px;accent-color:var(--accent)}
 #calendar .recovery-section textarea{width:100%;min-width:0;margin:6px 0}#calendar .recovery-section button{max-width:100%;margin:5px 0}
 @media(max-width:350px){.cal-event{grid-template-columns:1fr;gap:2px}.cal-day strong{font-size:.78rem}.cal-chip{padding:1px 2px}.cal-coverage{padding:8px}.cal-day small{font-size:.57rem}}
+.personal-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:.5rem 0}
+.personal-fields label{min-width:0;font-size:.85rem}
+.personal-fields input{width:100%;min-width:0}
+.personal-routine{border-left:3px solid #488a74;padding:.15rem .6rem;margin:.45rem 0;background:rgba(90,140,110,.08)}
+#personalPrefsBody details{margin:.6rem 0}
+#personalModes{margin:.5rem 0}

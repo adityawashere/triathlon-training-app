@@ -18,6 +18,7 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/regression.mjs
+      - run: node tests/logistics.mjs
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: node tests/browser.mjs
@@ -27,6 +28,10 @@ jobs:
         env:
           BROWSER_ENGINE: ${{ matrix.engine }}
           UPGRADE_FROM_060: '1'
+      - run: node tests/browser.mjs
+        env:
+          BROWSER_ENGINE: ${{ matrix.engine }}
+          UPGRADE_FROM_061: '1'
       - run: node tests/cache-skew.mjs
         env:
           BROWSER_ENGINE: ${{ matrix.engine }}
