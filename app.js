@@ -8,6 +8,7 @@ import {saveHistory,readHistory,weekly} from './history.mjs?v=062';
 import { LIMIT, printable, clock } from './metrics.mjs?v=062';
 const $=id=>document.getElementById(id);
 if(document.documentElement.dataset.release!=='062')throw Error('App shell and script release mismatch. Reopen the app online without clearing data.');
+const appearance=$('appearance');function setAppearance(value){const theme=value==='light'?'light':'dark';document.documentElement.dataset.theme=theme;appearance.value=theme;}try{setAppearance(localStorage.getItem('triathlon-appearance'));}catch{setAppearance('dark');}appearance.onchange=()=>{setAppearance(appearance.value);try{localStorage.setItem('triathlon-appearance',appearance.value);}catch{ $('restoreStatus').textContent='Appearance could not be saved on this device.'; }};
 const files=$('files'), status=$('status'), units=$('units');
 let data=[], busy=false, worker, sequence=0;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
