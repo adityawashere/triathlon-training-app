@@ -130,10 +130,10 @@ $('restoreFile').onchange=async()=>{
  try{
   if(f.size>25*1024*1024)throw Error('Backup too large.');
   const b=fullBackup(await f.text());
-  const replace=b.plan!==undefined&&confirm('Restore profile, training plan, recovery calendar data and appearance (when included) from backup? This replaces those current records. Older backups leave newer recovery/calendar data intact. Cancel to restore workouts only.');
-  const r=await saveHistory(b.workouts);
-  if(replace){try{replaceLocalState(b.profile,b.plan,b.recovery,b.calendar);}catch(e){$('restoreStatus').textContent='Workouts merged: '+r.saved+' new; profile/plan restore failed: '+e.message;await refreshHistory();return;}if(b.appearance){setAppearance(b.appearance);try{localStorage.setItem('triathlon-appearance',b.appearance);}catch{}}syncProfile();renderRecovery({refreshForm:true});renderCalendar({refreshForm:true});}
-  $('restoreStatus').textContent=`Restored ${r.saved}; duplicates ${r.duplicates}.`;await refreshHistory();
+  const replace=b.plan!==undefined&&confirm('Restore profile, training plan, recovery, calendar data and appearance (when included) from backup? This replaces those current records. Older backups leave newer recovery/calendar data intact. Cancel to restore workouts only.');
+  const r=await saveHistory(b.workouts);let appearanceWarning='';
+  if(replace){try{replaceLocalState(b.profile,b.plan,b.recovery,b.calendar);}catch(e){$('restoreStatus').textContent='Workouts merged: '+r.saved+' new; profile/plan restore failed: '+e.message;await refreshHistory();return;}if(b.appearance){try{localStorage.setItem('triathlon-appearance',b.appearance);setAppearance(b.appearance);}catch{appearanceWarning=' Appearance could not be restored; use Settings to try again.';}}syncProfile();renderRecovery({refreshForm:true});renderCalendar({refreshForm:true});}
+  $('restoreStatus').textContent=`Restored ${r.saved}; duplicates ${r.duplicates}.`+appearanceWarning;await refreshHistory();
  }catch(e){$('restoreStatus').textContent='Restore failed: '+e.message;}
 };
 function syncProfile(){

@@ -292,7 +292,7 @@ function editedGroup(group,edit){
 }
 export function exactPlacement(plan,c,id,date,time,context={},edit=false){
  const s=plan.find(x=>x.id===id);if(!s||!isDate(date)||monday(date)!==monday(s.date)||Math.abs(Date.parse(date)-Date.parse(s.date))>3*DAY)throw Error('Choose a date within three days and the same calendar week.');
- const group=groupFor(plan,c,s),proposed=editedGroup(group,edit);
+ const group=groupFor(plan,c,s);if(locked(c,group,date))throw Error('Unlock this workout or date before editing.');if(personalOn(c)&&isRecoveryDay(c.logistics,date))throw Error('This is a protected recovery day. Choose another date or review the recovery-day setting.');const proposed=editedGroup(group,edit);
  const changed=proposed[0].minutes!==group[0].minutes;
  const revised=changed?plan.map(x=>x.id===s.id?proposed[0]:x):plan;
  const option=personalOn(c)?personalCandidates(revised,c,revised.find(x=>x.id===id),context,false,{date,minute:timeMinute(time)})[0]:validateCandidate(plan,c,proposed,slotFor(proposed,date,wallTime(date,timeMinute(time)),c.preferences),context);

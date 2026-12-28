@@ -138,7 +138,7 @@ async function reviewSingle(id,initial=null){
   const approve=async (o,valid=()=>true)=>{
    status('Checking placement…');
    try{let fresh=await contextNow();if(token!==reviewSeq||!valid())return;if(JSON.stringify(fresh.plan)!==JSON.stringify(snapshot.plan)||JSON.stringify(fresh.calendar)!==JSON.stringify(snapshot.calendar))throw Error('Schedule changed. Review new options.');
-    if(!confirm('Apply '+changeSummary(o,plan)+'? '+(o.coverage==='complete'?'Review last-minute commitments.':'Calendar coverage is '+o.coverage+'. Confirm you checked actual availability.')+' '+(o.routine?routineText(o.routine)+' '+o.warnings.join(' '):'')+' Google Calendar will not be changed.'))return;
+    if(!confirm('Apply '+changeSummary(o,plan)+'? '+(o.coverage==='complete'?'Review last-minute commitments.':'Calendar coverage is '+o.coverage+'. Confirm you checked actual availability.')+' '+(o.routine?routineText(o.routine)+' '+o.warnings.join(' '):'')+' Google Calendar will not be changed.')){status('No schedule changes made. You can edit or dismiss the proposal.');return;}
     fresh=await contextNow();if(token!==reviewSeq||!valid())return;if(JSON.stringify(fresh.plan)!==JSON.stringify(snapshot.plan)||JSON.stringify(fresh.calendar)!==JSON.stringify(snapshot.calendar))throw Error('Schedule changed. Review again.');
     const next=applyPlacement(fresh.plan,fresh.calendar,id,o,fresh.context);savePlacement(next.plan,next.calendar);selected=o.date;status('Schedule saved locally. Review publishing separately.');clearReview();await refresh();renderCalendar();
    }catch(e){status(e.message);}
@@ -201,7 +201,7 @@ async function reviewWeek(){
   }
   root.append(el('p',batch.unplaced.length+' session(s) left unscheduled. Completed sessions and locked dates/workouts are preserved. Repair keeps valid times; Optimize may propose reviewed changes. No workouts are shortened by the weekly proposal.','fine'));
   root.append(action('Approve weekly placements',async()=>{
-   try{const chosenOptions=choices.filter(x=>x.check.checked);if(!chosenOptions.length)throw Error('Select at least one placement or dismiss the proposal.');if(!confirm('Apply '+chosenOptions.length+' placement groups? Confirm availability against your calendars. No Google Calendar changes yet.'))return;
+   try{const chosenOptions=choices.filter(x=>x.check.checked);if(!chosenOptions.length)throw Error('Select at least one placement or dismiss the proposal.');if(!confirm('Apply '+chosenOptions.length+' placement groups? Confirm availability against your calendars. No Google Calendar changes yet.')){status('No schedule changes made. You can edit or dismiss the proposal.');return;}
     const fresh=await contextNow();if(token!==reviewSeq)return;if(JSON.stringify(fresh.plan)!==JSON.stringify(plan)||JSON.stringify(fresh.calendar)!==JSON.stringify(calendar))throw Error('Schedule changed. Review again.');
     const result=weekProposal(fresh.plan,fresh.calendar,chosen,{...fresh.context,mode});if(JSON.stringify(result.options)!==JSON.stringify(batch.options))throw Error('Availability or readiness changed. Review new options.');
     let next={plan:fresh.plan,calendar:fresh.calendar};

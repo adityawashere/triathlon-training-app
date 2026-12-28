@@ -19,7 +19,7 @@ try{
  browser=await (process.env.BROWSER_ENGINE==='webkit'?webkit:chromium).launch();
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:'America/New_York'});
  const page=await context.newPage(),errors=[];
- page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+ let declineNext=false;page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{if(declineNext){declineNext=false;return d.dismiss();}return d.accept();});
  const state=()=>page.evaluate(()=>({plan:JSON.parse(localStorage.getItem('triathlon-plan-v04')),calendar:JSON.parse(localStorage.getItem('triathlon-calendar-v06'))}));
  const waitStatus=t=>page.waitForFunction(t=>document.querySelector('#calStatus')?.textContent.includes(t),t);
  const anchor=cal.monday(dayAdd(localDay(),21)),all=makePlan(anchor),plan=[all[0],all[1],all[2],all[6]];
@@ -60,6 +60,8 @@ try{
  await mins.waitFor();assert.equal(Number(await mins.inputValue()),session.minutes);
  await mins.fill(String(reduced));await page.getByRole('button',{name:'Review exact time'}).click();
  await page.getByRole('button',{name:'Confirm edited time'}).waitFor();assert.deepEqual(await state(),partial);
+ declineNext=true;await page.getByRole('button',{name:'Confirm edited time'}).click();await waitStatus('No schedule changes made.');
+ assert.deepEqual(await state(),partial);assert.ok(await mins.isVisible());
  await page.getByRole('button',{name:'Dismiss / keep current'}).click();assert.deepEqual(await state(),partial);
  await card.getByRole('button',{name:'Edit schedule'}).click();await mins.fill(String(reduced));
  await page.getByRole('button',{name:'Review exact time'}).click();await page.getByRole('button',{name:'Confirm edited time'}).click();await waitStatus('Schedule saved locally.');
