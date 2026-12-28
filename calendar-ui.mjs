@@ -54,7 +54,7 @@ function coverageCard(c,start,end,now){
  const q=coverageFor(c,wallTime(start,0),wallTime(dayAdd(end,1),0),now);const node=el('div',undefined,'cal-coverage');node.dataset.coverage=q;node.append(el('strong',labels[q]));
  if(c.snapshot)node.append(el('p','Imported '+new Date(c.snapshot.generatedAt).toLocaleString('en-US',{timeZone:ZONE})+' · selected calendars only.','fine'));
  node.append(el('p',q==='complete'?'Busy/free coverage only. Travel and facility access require separate date context. Check last-minute commitments.':'Review or manually enter commitments before confirming a schedule. Unknown time is not guaranteed free.','fine'));
- node.append(action('Availability settings',()=>{$('calendarBusy').open=true;$('calendarBusy').scrollIntoView({block:'start'});}));return node;
+ node.append(action('Availability settings',()=>{$('calendarBusy').open=true;$('calendarBusy').scrollIntoView({block:'start'});}),action('Travel & facilities',()=>{$('calendarContext').open=true;$('calendarContext').scrollIntoView({block:'start'});}));return node;
 }
 function renderToday(plan,c,today,now){
  const root=$('todayCalendar');root.replaceChildren();
@@ -150,7 +150,7 @@ async function reviewSingle(id,initial=null){
   const approve=async (o,valid=()=>true)=>{
    status('Checking placement…');
    try{let fresh=await contextNow();if(token!==reviewSeq||!valid())return;if(JSON.stringify(fresh.plan)!==JSON.stringify(snapshot.plan)||JSON.stringify(fresh.calendar)!==JSON.stringify(snapshot.calendar))throw Error('Schedule changed. Review new options.');
-    if(!confirm('Apply '+changeSummary(o,plan)+'? '+(o.coverage==='complete'?'Review last-minute commitments.':'Calendar coverage is '+o.coverage+'. Confirm you checked actual availability.')+' '+(o.routine?routineText(o.routine)+' '+o.warnings.join(' '):'')+' Google Calendar will not be changed.')){status('No schedule changes made. You can edit or dismiss the proposal.');return;}
+    if(!confirm((isDateMove(o,plan)?'Move workout date from '+originalSummary(o.ids,plan,calendar)+' to ':'Apply ')+changeSummary(o,plan)+'? '+(o.coverage==='complete'?'Review last-minute commitments.':'Calendar coverage is '+o.coverage+'. Confirm you checked actual availability.')+' '+(o.routine?routineText(o.routine)+' '+o.warnings.join(' '):'')+' Google Calendar will not be changed.')){status('No schedule changes made. You can edit or dismiss the proposal.');return;}
     fresh=await contextNow();if(token!==reviewSeq||!valid())return;if(JSON.stringify(fresh.plan)!==JSON.stringify(snapshot.plan)||JSON.stringify(fresh.calendar)!==JSON.stringify(snapshot.calendar))throw Error('Schedule changed. Review again.');
     const next=recordPlacement(fresh,applyPlacement(fresh.plan,fresh.calendar,id,o,fresh.context));savePlacement(next.plan,next.calendar);selected=o.date;status('Schedule saved locally. Review publishing separately.');clearReview();await refresh();renderCalendar();
    }catch(e){status(e.message);}
@@ -183,8 +183,8 @@ async function reviewSingle(id,initial=null){
   for(const [i,o] of options.entries()){
    const a=el('div',undefined,'cal-option');a.append(el('p',i===0?'Preferred alternative':'Alternative','fine'),describeChange(o,plan,calendar),el('p','Availability: '+o.coverage+' · '+o.warnings.join(' '),'fine'),action('Approve '+pretty(o.date)+' '+localTime(o.slots[0].start),()=>approve(o)),action('Edit time on current date',()=>fill(o)));if(isDateMove(o,plan))a.append(action('Edit proposed date '+pretty(o.date),()=>{fill(o);date.value=o.date;}));if(o.routine)a.append(showRoutine(o.routine));root.append(a);
   }
-  if(combined.length){const d=el('details');d.append(el('summary','Combine compatible gym workouts (one trip)'));for(const o of combined)d.append(el('p',changeSummary(o,plan)),showRoutine(o.routine),action('Approve shared gym routine',()=>approve(o)));root.append(d);}
-  if(short.length){const d=el('details');d.append(el('summary','Shorter alternatives (optional)'));for(const o of short)d.append(el('p',changeSummary(o,plan)+' · '+o.warnings.join(' '),'fine'),action('Approve shorter option',()=>approve(o)),action('Edit shorter option',()=>fill(o)));root.append(d);}
+  if(combined.length){const d=el('details');d.append(el('summary','Combine compatible gym workouts (one trip)'));for(const o of combined)d.append(describeChange(o,plan,calendar),showRoutine(o.routine),action('Approve shared gym routine',()=>approve(o)));root.append(d);}
+  if(short.length){const d=el('details');d.append(el('summary','Shorter alternatives (optional)'));for(const o of short)d.append(describeChange(o,plan,calendar),el('p',o.warnings.join(' '),'fine'),action('Approve shorter option',()=>approve(o)),action('Edit shorter option on current date',()=>fill(o)),...(isDateMove(o,plan)?[action('Edit shorter option on '+pretty(o.date),()=>{fill(o);date.value=o.date;})]:[]));root.append(d);}
 root.scrollIntoView({block:'start'});
  }catch(e){status(e.message);}
 }

@@ -66,6 +66,24 @@ try{
  assert.deepEqual(await restored.evaluate(()=>JSON.parse(localStorage.getItem('triathlon-calendar-v06'))),applied.calendar);
  await restored.locator('nav [data-tab=calendar]').click();await restored.locator('#calendarContext > summary').click();await restored.locator('#calendarBusy > summary').click();
  await restored.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth);
+ // Import review is explicit and idempotent, never storing external titles.
+ await restored.locator('#calendarContext details > summary').click();
+ const paste=restored.locator('#calContextPaste'),request={type:'triathlon-calendar-context',version:1,contexts:[{id:'fixture-notice',kind:'informational',start:anchor,end:anchor,title:'do not store this'}]};
+ await paste.fill(JSON.stringify({...request,version:2}));await restored.getByRole('button',{name:'Review date contexts',exact:true}).click();
+ await restored.waitForFunction(()=>document.querySelector('#calContextStatus')?.textContent.includes('Context rejected'));
+ const beforeContext=await restored.evaluate(()=>JSON.parse(localStorage.getItem('triathlon-calendar-v06')));
+ await paste.fill(JSON.stringify(request));await restored.getByRole('button',{name:'Review date contexts',exact:true}).click();
+ await restored.getByRole('button',{name:'Save reviewed date contexts'}).waitFor();
+ assert.deepEqual(await restored.evaluate(()=>JSON.parse(localStorage.getItem('triathlon-calendar-v06'))),beforeContext);
+ await restored.getByRole('button',{name:'Save reviewed date contexts'}).click();
+ await restored.waitForFunction(()=>document.querySelector('#calContextStatus')?.textContent.includes('Date contexts saved'));
+ const imported=await restored.evaluate(()=>JSON.parse(localStorage.getItem('triathlon-calendar-v06')));
+ assert.equal(imported.contexts.length,2);assert.equal(imported.contexts[1].kind,'informational');assert.ok(!Object.hasOwn(imported.contexts[1],'title'));
+ assert.deepEqual(imported.undo,beforeContext.undo);
+ await paste.fill(JSON.stringify(request));await restored.getByRole('button',{name:'Review date contexts',exact:true}).click();
+ await restored.getByRole('button',{name:'Save reviewed date contexts'}).click();
+ await restored.waitForFunction(()=>document.querySelector('#calContextStatus')?.textContent.includes('Date contexts saved'));
+ assert.deepEqual(await restored.evaluate(()=>JSON.parse(localStorage.getItem('triathlon-calendar-v06'))),imported);
  assert.deepEqual(errors,[]);
  console.log('PASS: travel context, explicit date move, time-only edit rejection, preserved weekly draft selections, selective approval, offline persistence, undo, fresh backup restore, narrow mobile form layout.');
  await restoredContext.close();await context.close();

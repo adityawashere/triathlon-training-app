@@ -253,6 +253,7 @@ try{
  const sw=cal.monday(sample.date),stamp=Date.now(),range={type:'triathlon-calendar-availability',version:1,start:cal.iso(cal.wallTime(sw,0)),end:cal.iso(cal.wallTime(dayAdd(sw,7),0)),generatedAt:cal.iso(stamp),coverage:'complete',busy:[{start:cal.iso(cal.wallTime(sample.date,12*60)),end:cal.iso(cal.wallTime(sample.date,13*60))}]};
  await page.locator('#calBusyPaste').fill(JSON.stringify({...range,coverage:'wrong'}));await page.locator('#calBusyPreview').click();await waitText(page,'calImportStatus','Import rejected');
  await page.locator('#calBusyPaste').fill(JSON.stringify(range));await page.locator('#calBusyPreview').click();
+ await waitText(page,'calImportStatus','Availability reviewed');assert.ok(await page.locator('#calImportReview details').evaluate(e=>e.open));
  await page.getByRole('button',{name:'Import reviewed availability'}).click();await waitText(page,'calImportStatus','Availability imported');
  await waitText(page,'calCoverage','Recent coverage');
  const scard=page.locator('#calAgenda [data-session="'+sample.id+'"]');

@@ -310,7 +310,7 @@ function validateCandidate(plan,c,group,slots,context,prepared,routine=null){
   if(routine.period==='evening')warnings.push('Evening fallback; check sleep and tomorrow’s routine.');
   else if(!routine.preferred)warnings.push('Uses flexibility beyond preferred finish, within hard deadline.');
   if(group.length>1&&!group.some(x=>x.brick))warnings.push('Shared gym trip and shower; both existing sessions stay on this date.');
-  const conditional=routine.warnings.some(x=>x.includes('stale')||x.includes('does not cover'));
+  const conditional=routine.warnings.some(x=>x.includes('stale')||x.includes('does not cover')||x.includes('destination weather'));
   score=(travel.morningPreferred&&routine.period==='evening'?200:0)+(context.mode==='optimize'?distance*35:distance*300)+remaining.length*12+(coverage==='complete'?0:40)+(routine.period==='evening'?240:0)+(!routine.preferred?35:0)+(conditional?180:0)+slots.filter(a=>a.location==='gym'&&group.find(s=>s.id===a.id).sport==='running').length*30+(context.mode==='optimize'?group.filter(s=>!preferredDays(s).includes(weekday(date))).length*55:0)-(routine.wake===null?0:((routine.wake-wallTime(date,0))/MIN)/20)+(Date.parse(slots[0].start)-wallTime(date,0))/MIN/200;
  }
  return {date,slots,reserve:reserve.map(iso),coverage,warnings,score,ids:group.map(s=>s.id),...(routine?{routine}: {})};
