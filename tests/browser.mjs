@@ -290,7 +290,7 @@ try{
  assert.ok(savedCalendar.assignments.find(x=>x.id===sample.id)?.location);
  assert.equal(savedCalendar.receipts[0].eventId,legacyCalendar.receipts[0].eventId);
  console.log('PASS: personal defaults, validate without mutation, protected recovery, approved personal placement and preservation of legacy receipt');
- await page.setViewportSize({width:320,height:680});await page.waitForFunction(()=>document.documentElement.scrollWidth<=window.innerWidth);
+ await page.setViewportSize({width:320,height:680});try{await page.waitForFunction(()=>document.documentElement.scrollWidth<=window.innerWidth);}catch(e){console.error('Horizontal overflow:',await page.evaluate(()=>Array.from(document.querySelectorAll('*')).filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,15).map(e=>[e.tagName,e.id,e.className,e.getBoundingClientRect().right])));throw e;}
  await page.setViewportSize({width:390,height:844});
  console.log('PASS: calendar day/week/month, private availability import, exact placement, busy conflict, verified receipt and deduplication, mobile layout');
 
