@@ -1,8 +1,8 @@
-import {cleanCalendar} from './calendar.mjs?v=062';
-import {cleanRecovery} from './recovery.mjs?v=062';
-import {identity} from './history.mjs?v=062';
-import {phases,workoutKinds,localDay,planAnchor,sessionWeek} from './planner.mjs?v=062';
-import {cleanProfile,cleanFeedback,linkedIdentity} from './training-tools.mjs?v=062';
+import {cleanCalendar} from './calendar.mjs?v=0621';
+import {cleanRecovery} from './recovery.mjs?v=0621';
+import {identity} from './history.mjs?v=0621';
+import {phases,workoutKinds,localDay,planAnchor,sessionWeek} from './planner.mjs?v=0621';
+import {cleanProfile,cleanFeedback,linkedIdentity} from './training-tools.mjs?v=0621';
 export function backupRows(text){
  const b=JSON.parse(text); if(![1,2,3,4].includes(b?.version)||!Array.isArray(b.workouts)||b.workouts.length>50000)throw Error('Unsupported backup.');
  const fields=['distM','moving','elapsed','avgPower','maxPower','normalizedPower','avgCadence','avgSpeed','elevation','heartRate','poolLengthM','activeSwim','idleSwim','strokes','activeCount','idleCount','records','lengths','laps'];
@@ -26,7 +26,8 @@ export function fullBackup(text){
   if(matches.has(x.matchedWorkoutId)||x.status!=='completed'||a.sport!==x.sport||localDay(new Date(a.date))!==x.date)throw Error('Invalid or duplicate workout link.');matches.add(x.matchedWorkoutId);
  }
  ids.add(x.id);return {id:x.id,date:x.date,sport:x.sport,minutes:x.minutes,status:x.status,notes:x.notes,...ratings,...(x.matchedWorkoutId?{matchedWorkoutId:x.matchedWorkoutId}:{}),...(x.brick===true?{brick:true}:{}),...(x.kind?{kind:x.kind}:{}),...(x.phase?{phase:x.phase}:{}),...(x.priority?{priority:x.priority}:{}),...(x.recovery===true?{recovery:true}:{})};});
- return {workouts,profile,plan:clean,...(b.version>=3?{recovery:cleanRecovery(b.recovery)}:{}),...(b.version===4?{calendar:cleanCalendar(b.calendar)}:{})};
+ if(b.appearance!==undefined&&!['light','dark'].includes(b.appearance))throw Error('Invalid appearance preference.');
+ return {workouts,profile,plan:clean,...(b.appearance?{appearance:b.appearance}:{}),...(b.version>=3?{recovery:cleanRecovery(b.recovery)}:{}),...(b.version===4?{calendar:cleanCalendar(b.calendar)}:{})};
 }
 
 

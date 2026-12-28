@@ -1,8 +1,8 @@
-import {localDay} from './planner.mjs?v=062';
-import {readHistory} from './history.mjs?v=062';
-import {loadPlan,loadRecovery,saveRecovery,saveAdaptation} from './storage.mjs?v=062';
-import {METRICS,RATINGS,emptyRecovery,updateDay,parseRecoveryImport,mergeRecovery,assessReadiness,proposeAdaptation,applyAdaptation,undoAdaptation} from './recovery.mjs?v=062';
-import {extractAppleHealth,selectAppleHealth,XML_LIMIT} from './apple-health.mjs?v=062';
+import {localDay} from './planner.mjs?v=0621';
+import {readHistory} from './history.mjs?v=0621';
+import {loadPlan,loadRecovery,saveRecovery,saveAdaptation} from './storage.mjs?v=0621';
+import {METRICS,RATINGS,emptyRecovery,updateDay,parseRecoveryImport,mergeRecovery,assessReadiness,proposeAdaptation,applyAdaptation,undoAdaptation} from './recovery.mjs?v=0621';
+import {extractAppleHealth,selectAppleHealth,XML_LIMIT} from './apple-health.mjs?v=0621';
 
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};

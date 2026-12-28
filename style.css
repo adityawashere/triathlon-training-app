@@ -100,3 +100,15 @@ textarea{border-radius:10px;border:1px solid #9cb5a8;padding:10px;color:var(--in
 :root:not([data-theme=light]) .cal-event[data-busy=true]{background:#303633}
 :root:not([data-theme=light]) :is(.eyebrow,h1 em,.symbol){color:#82d7a0}
 .top{flex-wrap:wrap}
+
+/* Preserve discipline semantics and text contrast instead of washing them out. */
+:root:not([data-theme=light]) .cal-event:not([data-conflict=true]):not([data-busy=true]){border-left-color:var(--sport,#8a9693)}
+:root:not([data-theme=light]) .cal-event[data-busy=true]{border-left-color:#aab8b0}
+:root:not([data-theme=light]) .cal-chip[data-status=skipped]{opacity:1;text-decoration:line-through;border:1px dashed #f1f4f3}
+:root:not([data-theme=light]) .cal-day[data-other=true],:root:not([data-theme=light]) .cal-event[data-status=skipped]{opacity:1}
+:root:not([data-theme=light]) progress{accent-color:#82d7a0}
+:root:not([data-theme=light]) .cal-chip{background:var(--sport,#b6c2bd)}
+.cal-check{min-height:44px}
+#calProposal form{min-width:0}
+#calProposal button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:350px){.cal-event{grid-template-columns:minmax(0,1fr)}}

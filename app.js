@@ -1,14 +1,14 @@
-import {initCalendar,renderCalendar} from './calendar-ui.mjs?v=062';
-import {initRecovery,renderRecovery} from './recovery-ui.mjs?v=062';
-import {initPlanner,renderPlanner,openWorkout} from './planner-ui.mjs?v=062';
-import {fullBackup} from './restore.mjs?v=062';
-import {loadPlan,loadProfile,saveProfile,replaceLocalState,loadRecovery,loadCalendar} from './storage.mjs?v=062';
-import {updateProfile} from './training-tools.mjs?v=062';
-import {saveHistory,readHistory,weekly} from './history.mjs?v=062';
-import { LIMIT, printable, clock } from './metrics.mjs?v=062';
+import {initCalendar,renderCalendar} from './calendar-ui.mjs?v=0621';
+import {initRecovery,renderRecovery} from './recovery-ui.mjs?v=0621';
+import {initPlanner,renderPlanner,openWorkout} from './planner-ui.mjs?v=0621';
+import {fullBackup} from './restore.mjs?v=0621';
+import {loadPlan,loadProfile,saveProfile,replaceLocalState,loadRecovery,loadCalendar} from './storage.mjs?v=0621';
+import {updateProfile} from './training-tools.mjs?v=0621';
+import {saveHistory,readHistory,weekly} from './history.mjs?v=0621';
+import { LIMIT, printable, clock } from './metrics.mjs?v=0621';
 const $=id=>document.getElementById(id);
-if(document.documentElement.dataset.release!=='062')throw Error('App shell and script release mismatch. Reopen the app online without clearing data.');
-const appearance=$('appearance');function setAppearance(value){const theme=value==='light'?'light':'dark';document.documentElement.dataset.theme=theme;appearance.value=theme;}try{setAppearance(localStorage.getItem('triathlon-appearance'));}catch{setAppearance('dark');}appearance.onchange=()=>{setAppearance(appearance.value);try{localStorage.setItem('triathlon-appearance',appearance.value);}catch{ $('restoreStatus').textContent='Appearance could not be saved on this device.'; }};
+if(document.documentElement.dataset.release!=='0621')throw Error('App shell and script release mismatch. Reopen the app online without clearing data.');
+const appearance=$('appearance');function setAppearance(value){const theme=value==='light'?'light':'dark';document.documentElement.dataset.theme=theme;appearance.value=theme;const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content=theme==='light'?'#f4f7f3':'#101211';}try{setAppearance(localStorage.getItem('triathlon-appearance'));}catch{setAppearance('dark');}appearance.onchange=()=>{setAppearance(appearance.value);try{localStorage.setItem('triathlon-appearance',appearance.value);}catch{ $('restoreStatus').textContent='Appearance could not be saved on this device.'; }};
 const files=$('files'), status=$('status'), units=$('units');
 let data=[], busy=false, worker, sequence=0;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
@@ -61,7 +61,7 @@ function work(items,sample,stamp){
   if(!items.length){setBusy(false);render();return;}
   worker?.terminate();
   try {
-    worker=new Worker('./worker.js?v=062');
+    worker=new Worker('./worker.js?v=0621');
     const finish=()=>{worker?.terminate();worker=undefined;setBusy(false);render();};
     worker.onmessage=async e=>{
       if(stamp!==sequence)return;
@@ -118,7 +118,7 @@ async function refreshHistory(){
   }catch{root.append(el('p','Local history unavailable. Keep original files.'));}
 }
 units.addEventListener('change',refreshHistory);initPlanner(refreshHistory,syncProfile);initRecovery(renderPlanner);initCalendar(renderPlanner,openWorkout);refreshHistory();
-$('backup').onclick=async()=>{try{const rows=await readHistory();const url=URL.createObjectURL(new Blob([JSON.stringify({version:4,workouts:rows,profile:loadProfile(),plan:loadPlan(),recovery:loadRecovery(),calendar:loadCalendar()},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='70.3-full-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){$('restoreStatus').textContent='Backup failed: '+e.message;}};
+$('backup').onclick=async()=>{try{const rows=await readHistory();const url=URL.createObjectURL(new Blob([JSON.stringify({version:4,workouts:rows,profile:loadProfile(),plan:loadPlan(),recovery:loadRecovery(),calendar:loadCalendar(),appearance:appearance.value},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='70.3-full-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){$('restoreStatus').textContent='Backup failed: '+e.message;}};
 
 const tabs=[...document.querySelectorAll('nav [data-tab]')].map(b=>b.dataset.tab).filter(id=>$(id));
 function showTab(t){if(!tabs.includes(t))return;for(const id of tabs)$(id).hidden=id!==t;for(const b of document.querySelectorAll('nav [data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===t));}
@@ -130,9 +130,9 @@ $('restoreFile').onchange=async()=>{
  try{
   if(f.size>25*1024*1024)throw Error('Backup too large.');
   const b=fullBackup(await f.text());
-  const replace=b.plan!==undefined&&confirm('Restore profile, training plan, recovery and calendar data (when included) from backup? This replaces those current records. Older backups leave newer recovery/calendar data intact. Cancel to restore workouts only.');
+  const replace=b.plan!==undefined&&confirm('Restore profile, training plan, recovery calendar data and appearance (when included) from backup? This replaces those current records. Older backups leave newer recovery/calendar data intact. Cancel to restore workouts only.');
   const r=await saveHistory(b.workouts);
-  if(replace){try{replaceLocalState(b.profile,b.plan,b.recovery,b.calendar);}catch(e){$('restoreStatus').textContent='Workouts merged: '+r.saved+' new; profile/plan restore failed: '+e.message;await refreshHistory();return;}syncProfile();renderRecovery({refreshForm:true});renderCalendar({refreshForm:true});}
+  if(replace){try{replaceLocalState(b.profile,b.plan,b.recovery,b.calendar);}catch(e){$('restoreStatus').textContent='Workouts merged: '+r.saved+' new; profile/plan restore failed: '+e.message;await refreshHistory();return;}if(b.appearance){setAppearance(b.appearance);try{localStorage.setItem('triathlon-appearance',b.appearance);}catch{}}syncProfile();renderRecovery({refreshForm:true});renderCalendar({refreshForm:true});}
   $('restoreStatus').textContent=`Restored ${r.saved}; duplicates ${r.duplicates}.`;await refreshHistory();
  }catch(e){$('restoreStatus').textContent='Restore failed: '+e.message;}
 };
