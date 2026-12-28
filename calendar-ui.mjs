@@ -127,12 +127,14 @@ function changeSummary(o,plan){
 }
 function proposalBox(){const r=$('calProposal');r.replaceChildren();r.hidden=false;return r;}
 async function reviewSingle(id){
+ status('Checking current availability…');
  try{
   const snapshot=await contextNow(),{plan,calendar,context}=snapshot,s=plan.find(x=>x.id===id);if(!s)throw Error('Workout no longer exists.');
-  const root=proposalBox();root.append(el('h3','Schedule '+names[s.sport]),el('p','Current: '+s.date+' · '+s.minutes+' min. Changes are proposals only.','fine'));
+  const root=proposalBox();status('');root.append(el('h3','Schedule '+names[s.sport]),el('p','Current: '+s.date+' · '+s.minutes+' min. Changes are proposals only.','fine'));
   if(!calendar.preferences.confirmed&&!calendar.logistics?.enabled){root.append(el('p','Save your training windows first.'));$('calendarPrefs').open=true;return;}
   const options=candidates(plan,calendar,id,context,5),combined=combinedOptions(plan,calendar,id,context),short=shortOptions(plan,calendar,id,context);
   const approve=async o=>{
+   status('Checking placement…');
    try{let fresh=await contextNow();if(JSON.stringify(fresh.plan)!==JSON.stringify(snapshot.plan)||JSON.stringify(fresh.calendar)!==JSON.stringify(snapshot.calendar))throw Error('Schedule changed. Review new options.');
     if(!confirm('Apply '+changeSummary(o,plan)+'? '+(o.coverage==='complete'?'Review last-minute commitments.':'Calendar coverage is '+o.coverage+'. Confirm you checked actual availability.')+' '+(o.routine?routineText(o.routine)+' '+o.warnings.join(' '):'')+' Google Calendar will not be changed.'))return;
     fresh=await contextNow();if(JSON.stringify(fresh.plan)!==JSON.stringify(snapshot.plan)||JSON.stringify(fresh.calendar)!==JSON.stringify(snapshot.calendar))throw Error('Schedule changed. Review again.');
@@ -149,9 +151,10 @@ async function reviewSingle(id){
  }catch(e){status(e.message);}
 }
 async function reviewWeek(){
+ status('Checking current availability…');
  try{
   const snapshot=await contextNow(),{plan,calendar,context}=snapshot;
-  const root=proposalBox();root.append(el('h3','Proposed weekly placements'));
+  const root=proposalBox();status('');root.append(el('h3','Proposed weekly placements'));
   if(!calendar.preferences.confirmed&&!calendar.logistics?.enabled){root.append(el('p','Save your training windows first.'));$('calendarPrefs').open=true;return;}
   const chosen=monday(selected),mode=calendar.logistics?.enabled?$('personalMode').value:'repair',ctx={...context,mode};
   const batch=weekProposal(plan,calendar,chosen,ctx);

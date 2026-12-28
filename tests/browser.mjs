@@ -284,6 +284,7 @@ try{
  await page.locator('#calProposal .cal-option').first().waitFor();
  await page.locator('#calProposal .cal-option').first().getByRole('button').click();
  await waitText(page,'calStatus','Schedule saved locally');
+ await page.waitForFunction(id=>JSON.parse(localStorage.getItem('triathlon-calendar-v06')).assignments.find(x=>x.id===id)?.location,sample.id);
  calendarPlan=await plan(page);
  const savedCalendar=await calendar(page);
  assert.ok(savedCalendar.assignments.find(x=>x.id===sample.id)?.location);
