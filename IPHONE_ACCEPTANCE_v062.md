@@ -16,3 +16,27 @@ Use the existing home-screen app and [same GitHub Pages URL](https://adityawashe
 12. Report PASS / FAIL / NOT TESTED for each check. If history is missing, stop without reinitializing, restore or deleting storage; retain backups and report.
 
 Automatic Chromium/WebKit validation, upgrade and offline restoration passed. Physical iPhone and live weather still need this owner-side test. No v0.6.3 work.
+
+## Owner-reported acceptance results — December 28, 2026
+
+**PASS: 17/17.**
+
+- PASS: Application displays v0.6.2.
+- PASS: Existing workout history remains intact.
+- PASS: Original training plan and athlete settings remain intact.
+- PASS: Previous recovery check-ins remain intact.
+- PASS: Calendar Day, Week and Month views open successfully.
+- PASS: Personal scheduling defaults can be activated.
+- PASS: Weekday and weekend wake-up preferences are correct.
+- PASS: Friday scheduling flexibility is correct.
+- PASS: Thursday appears as a protected recovery day.
+- PASS: Validate mode does not change existing workouts.
+- PASS: Repair and Optimize scheduling options are accessible.
+- PASS: Date-specific overrides and workout locks are accessible.
+- PASS: Workout proposals display preparation, travel and showering time.
+- PASS: Google Calendar availability and publishing controls remain accessible.
+- PASS: Full backup exports successfully.
+- PASS: Settings persist after closing and reopening.
+- PASS: Application works in airplane mode.
+
+Live weather retrieval not reported; calendar write integration not validated by these results. Manual editing of proposed times is a separate open usability issue for the next approved corrective release. No personal workout records, backups, calendar data or screenshots stored in GitHub.
