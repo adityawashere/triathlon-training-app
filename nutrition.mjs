@@ -51,4 +51,25 @@ export function groceryList(state,week){week=weekStart(week);const end=dayAdd(we
  const statuses=new Map(state.shopping.filter(s=>s.week===week).map(s=>[s.key,s.state]));return [...groups.values()].map(g=>{const key=g.base+'|'+(g.uncertain?g.uses[0].scale:rounded(g.amount)),uses=[...new Map(g.uses.map(x=>[x.id,x])).values()];return {...g,key,uses,status:statuses.get(key)||'',label:g.uncertain?g.raw+' (scale ×'+rounded(g.uses[0].scale)+'; review quantity)':displayAmount(g.amount,g.unit)+' '+g.name};}).sort((a,b)=>departments.indexOf(a.department)-departments.indexOf(b.department)||a.label.localeCompare(b.label));}
 export function mealTotals(state,day){const meals=state.meals.filter(m=>m.date===day),lookup=new Map(state.recipes.map(r=>[r.id,r])),out={count:meals.length};for(const k of ['carbs','protein','fat']){const known=meals.filter(m=>lookup.get(m.recipeId)[k]!==null);out[k]={known:known.length,total:known.reduce((s,m)=>s+lookup.get(m.recipeId)[k]*m.servings,0)}}return out;}
 // Suggestions use only explicitly suitable saved recipes. Never assert dietary safety or full-day coverage.
-export function suggestDinners(state,week,servings){week=weekStart(week);num(servings,.25,20);const pool=state.recipes.filter(r=>r.suitable&&['Dinner','Any'].includes(r.meal));if(!pool.length)fail('Confirm at least one saved dinner recipe suits your household before generating suggestions.');const occupied=new Set(state.meals.filter(m=>m.slot==='Dinner').map(m=>m.date)),rows=[];for(let i=0;i<7;i++){const d=dayAdd(week,i);if(occupied.has(d))continue;const r=pool[rows.length%pool.length];rows.push({date:d,slot:'Dinner',recipeId:r.id,servings,batch:servings,mode:'cook'})}return rows;}
+export function suggestDinners(state,week,servings,plan=[]){
+ week=weekStart(week);num(servings,.25,20);
+ const pool=state.recipes.filter(r=>r.suitable&&['Dinner','Any'].includes(r.meal));
+ if(!pool.length)fail('Confirm at least one saved dinner recipe suits your household before generating suggestions.');
+ const end=dayAdd(week,6),existing=state.meals.filter(m=>m.date>=week&&m.date<=end),occupied=new Set(existing.filter(m=>m.slot==='Dinner').map(m=>m.date)),rows=[];
+ const ingredientSet=r=>new Set(r.ingredients.split('\n').map(parseIngredient).filter(x=>x&&!x.uncertain).map(x=>x.name+'|'+x.unit));
+ const used=new Map(),knownIngredients=new Set();
+ for(const m of existing){used.set(m.recipeId,(used.get(m.recipeId)||0)+1);const r=state.recipes.find(x=>x.id===m.recipeId);if(r&&m.mode==='cook')for(const k of ingredientSet(r))knownIngredients.add(k)}
+ let previous='';
+ for(let i=0;i<7;i++){
+  const d=dayAdd(week,i);if(occupied.has(d)){previous=existing.find(m=>m.date===d&&m.slot==='Dinner').recipeId;continue;}
+  const training=dayNutrition(state,plan,d),busy=training.minutes>=60||training.sessionCount>=2;
+  const ranked=pool.map(r=>{const ingredients=ingredientSet(r),overlap=[...ingredients].filter(x=>knownIngredients.has(x)).length,prep=r.prep??45,cook=r.cook??45;
+   // Approximate practical preference: variety first, less active time on heavier days,
+   // ingredient reuse when reasonable. No nutritional adequacy or allergy guarantee.
+   const score=-(used.get(r.id)||0)*18-(previous===r.id?24:0)-(busy?prep*.7+cook*.15:prep*.2+cook*.05)+Math.min(8,overlap)*2+(r.batch?2:0);
+   return {r,score,ingredients,reason:busy?'Training day: favors shorter prep and variety.':'Favors variety and shared ingredients.'};
+  }).sort((a,b)=>b.score-a.score||a.r.name.localeCompare(b.r.name)||a.r.id.localeCompare(b.r.id));
+  const {r,ingredients,reason}=ranked[0];rows.push({date:d,slot:'Dinner',recipeId:r.id,servings,batch:servings,mode:'cook',reason});used.set(r.id,(used.get(r.id)||0)+1);previous=r.id;for(const k of ingredients)knownIngredients.add(k);
+ }
+ return rows;
+}
