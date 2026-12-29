@@ -60,32 +60,34 @@ export async function retrieveForecast(p,fetcher=fetch,now=Date.now()){
 }
 // The deadline is showered/changed at workout location; return travel is
 // reserved against commitments separately. Time calculations use actual instants.
-export function personalRoutine(p,group,d,start,modes,wall,now,brickTransition=5,context=null){
- if(!p.enabled||!group.length||group.length!==modes.length||isRecoveryDay(p,d))return null;
+export function personalRoutine(p,group,d,start,modes,wall,now,brickTransition=5,context=null,manual=false){
+ if(!p.enabled||!group.length||group.length!==modes.length||!manual&&isRecoveryDay(p,d))return null;
  const r=dayRules(p,d),M=60000;
  const firstGym=modes[0]==='gym',lastGym=modes.at(-1)==='gym',ids=group.map(x=>x.id),slots=[];
  let t=start,arriveGym=null;const steps=[],warnings=[];
+ const exceptions=[];
+ const allow=(condition,message)=>{if(condition)return true;if(manual){exceptions.push(message);return true;}return false;};
  const setup=firstGym?p.gymSetup:p.homeSetup,arrival=start-setup*M,depart=arrival-(firstGym?p.travel*M:0),prep=depart-p.wakePrep*M,wake=r.wakeLatest===null?prep:Math.min(prep,wall(d,r.wakeLatest));
  const open=wall(d,r.gymOpen),close=wall(d,r.gymClose);
- if(firstGym){arriveGym=arrival;if(arrival<open)return null;}
+ if(firstGym){arriveGym=arrival;if(!allow(arrival>=open,'Gym arrival is before saved opening time. Confirm actual opening hours.'))return null;}
  for(let i=0;i<group.length;i++){
-  const s=group[i],mode=modes[i];if(!modesFor(s).includes(mode)&&!(context?.travel&&s.sport==='cycling'&&mode==='gym'&&context.access.gymBike))return null;
+  const s=group[i],mode=modes[i];if(!modesFor(s).includes(mode)&&!((manual||context?.travel&&context.access.gymBike)&&s.sport==='cycling'&&mode==='gym'))return null;
   if(i){const prev=modes[i-1];if(prev==='gym'&&mode!=='gym')return null;
    const gap=prev===mode&&mode==='gym'?p.gymTransition:mode==='gym'?p.travel+p.gymSetup+brickTransition:brickTransition;
-   if(mode==='gym'&&prev!=='gym'){arriveGym=t+(brickTransition+p.travel)*M;if(arriveGym<open)return null;}
+   if(mode==='gym'&&prev!=='gym'){arriveGym=t+(brickTransition+p.travel)*M;if(!allow(arriveGym>=open,'Gym arrival is before saved opening time. Confirm actual opening hours.'))return null;}
    t+=gap*M;
   }
-  const end=t+s.minutes*M;if(mode==='gym'&&(t<open||end>close))return null;
+  const end=t+s.minutes*M;if(mode==='gym'&&!allow(t>=open&&end<=close,'Workout is outside saved gym hours. Confirm actual opening hours.'))return null;
   if(mode==='outdoors'&&context?.travel){warnings.push('Travel outdoor route approved; confirm destination weather and safe conditions yourself. Home forecast is not used.');}
   else if(mode==='outdoors'){const w=weatherFor(p,t,end,now);if(w.state==='unsafe')return null;warnings.push(w.reason);}
   slots.push({id:s.id,date:d,start:new Date(t).toISOString(),minutes:s.minutes,location:mode,routine:ids});steps.push({label:s.sport==='cycling'?(mode==='gym'?'Gym bike':'Bike'):s.sport==='running'?(mode==='gym'?'Treadmill run':'Outdoor run'):s.sport==='swimming'?'Swim':'Strength',start:t,end});
   t=end;
  }
  const ready=t+(p.shower+p.buffer)*M,free=ready+(lastGym?p.travel*M:0);
- if(lastGym&&ready>close)return null;
+ if(lastGym&&!allow(ready<=close,'Shower/change finishes after saved gym closing time. Confirm actual opening hours.'))return null;
  const morning=wake>=wall(d,r.wake)&&ready<=wall(d,r.deadline);
  const evening=r.eveningStart!==null&&depart>=wall(d,r.eveningStart)&&ready<=wall(d,r.eveningEnd);
- if(!morning&&!evening)return null;
- if(context?.travel)warnings.push('Travel facility access approved. Times use New York time and saved setup, travel and gym hours; confirm destination hours and adjust date overrides.');
- return {slots,reserve:[morning?prep:depart,free],wake:morning?wake:null,depart,arriveGym,ready,free,bedtime:morning?wake-p.sleepMinutes*M:null,prep,period:morning?'morning':'evening',preferred:morning&&ready<=wall(d,r.preferred),steps,warnings};
+ if(!allow(morning||evening,'Outside saved morning deadline or evening fallback window. Confirm preparation, return travel and sleep.'))return null;
+ if(context?.travel&&!manual)warnings.push('Travel facility access approved. Times use New York time and saved setup, travel and gym hours; confirm destination hours and adjust date overrides.');
+ return {slots,reserve:[morning?prep:depart,free],wake:morning?wake:null,depart,arriveGym,ready,free,bedtime:morning?wake-p.sleepMinutes*M:null,prep,period:morning?'morning':evening?'evening':'manual',preferred:morning&&ready<=wall(d,r.preferred),steps,warnings,...(manual?{exceptions:[...new Set(exceptions)]}:{})};
 }

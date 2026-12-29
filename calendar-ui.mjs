@@ -1,11 +1,11 @@
-import {renderPersonal,showRoutine,routineText,recoveryCard,lockWorkout} from './logistics-ui.mjs?v=0631';
-import {isRecoveryDay} from './logistics.mjs?v=0631';
-import {dayAdd,localDay,sports} from './planner.mjs?v=0631';
-import {prescribe} from './coaching.mjs?v=0631';
-import {assessReadiness} from './recovery.mjs?v=0631';
-import {loadPlan,loadProfile,loadRecovery,loadCalendar,saveCalendar,savePlacement} from './storage.mjs?v=0631';
-import {readHistory} from './history.mjs?v=0631';
-import {ZONE,MIN,DAY,iso,wallTime,localDate,localTime,weekday,monday,timeLabel,timeMinute,emptyCalendar,cleanPreferences,cleanCalendar,parseCalendarImport,cleanContexts,parseContexts,contextKey,contextReviewRows,mergeReviewedContexts,dateContext,recordPlacement,undoPlacement,busyIntervals,coverageFor,assignmentStatus,conflictFor,candidates,combinedOptions,scheduleRoutine,shortOptions,exactPlacement,editableGroup,weekProposal,applyPlacement,publication,parseReceipts,makeICS} from './calendar.mjs?v=0631';
+import {renderPersonal,showRoutine,routineText,recoveryCard,lockWorkout} from './logistics-ui.mjs?v=0632';
+import {isRecoveryDay} from './logistics.mjs?v=0632';
+import {dayAdd,localDay,sports} from './planner.mjs?v=0632';
+import {prescribe} from './coaching.mjs?v=0632';
+import {assessReadiness} from './recovery.mjs?v=0632';
+import {loadPlan,loadProfile,loadRecovery,loadCalendar,saveCalendar,savePlacement} from './storage.mjs?v=0632';
+import {readHistory} from './history.mjs?v=0632';
+import {ZONE,MIN,DAY,iso,wallTime,localDate,localTime,weekday,monday,timeLabel,timeMinute,emptyCalendar,cleanPreferences,cleanCalendar,parseCalendarImport,cleanContexts,parseContexts,contextKey,contextReviewRows,mergeReviewedContexts,dateContext,recordPlacement,undoPlacement,busyIntervals,coverageFor,assignmentStatus,conflictFor,candidates,combinedOptions,scheduleRoutine,shortOptions,exactPlacement,manualPlacement,manualModes,removeOverrideProtection,editableGroup,weekProposal,applyPlacement,publication,parseReceipts,makeICS} from './calendar.mjs?v=0632';
 
 const $=id=>document.getElementById(id);
 const el=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;if(cls)n.className=cls;return n;};
@@ -63,7 +63,7 @@ function renderToday(plan,c,today,now){
  const recovery=recoveryCard(c.logistics,today,()=>{clearReview();renderCalendar();},{today:true});if(recovery)root.append(recovery);
  if(!sessions.length)return;
  const box=el('div',undefined,'weekly-progress');box.append(el('h3','Today’s schedule'));
- if(timed.length)for(const s of timed){const a=c.assignments.find(x=>x.id===s.id),f=conflictFor(plan,c,s,now);box.append(el('p',localTime(a.start)+' · '+names[s.sport]+' · '+s.minutes+' min'+(f.conflicts.length?' · conflict':f.coverage!=='complete'?' · availability '+f.coverage:''),'fine'));}
+ if(timed.length)for(const s of timed){const a=c.assignments.find(x=>x.id===s.id),f=conflictFor(plan,c,s,now);box.append(el('p',localTime(a.start)+' · '+names[s.sport]+' · '+s.minutes+' min'+(a.manualOverride?' · manual override':'')+(f.conflicts.length?' · conflict':f.coverage!=='complete'?' · availability '+f.coverage:''),'fine'));}
  if(c.logistics?.enabled){const seen=new Set();for(const s of timed){const r=scheduleRoutine(plan,c,s,now);if(r&&!seen.has(r.slots[0].id)){seen.add(r.slots[0].id);box.append(showRoutine(r));}}}
  if(sessions.length!==timed.length)box.append(el('p',(sessions.length-timed.length)+' session(s) need a time or review.','fine'));
  box.append(action('Open calendar',()=>{selected=today;view='day';document.querySelector('nav [data-tab=calendar]').click();}));root.append(box);
@@ -98,13 +98,19 @@ function agenda(plan,c,profile,now){
    col.textContent=state==='scheduled'||state==='completed'?rangeTime(Date.parse(a.start),Date.parse(a.start)+s.minutes*MIN,date):state==='needs review'?'Time changed':'Unscheduled';
    body.append(el('h4',prescribe(s,profile).title),el('p',names[s.sport]+' · '+s.minutes+' min · '+s.status+(s.priority?' · '+s.priority:'')));
    if(c.logistics?.enabled&&a?.location){body.append(el('p','Location: '+(a.location==='gym'&&s.sport==='running'?'Gym treadmill':a.location),'fine'));const r=scheduleRoutine(plan,c,s,now);if(r&&r.slots[0].id===s.id)body.append(showRoutine(r));}
+   if(a?.manualOverride){body.append(el('strong','Manual override · protected from optimizer','manual-override-label'));if(f.overrides?.length)body.append(el('p','Acknowledged: '+f.overrides.join(' '),'fine'));}
    if(f.conflicts.length){card.dataset.conflict='true';body.append(el('p',f.conflicts.join(' '),'error'));}
    if(state==='needs review')body.append(el('p','Plan date, duration or status changed. Old calendar time is not used for publishing.','fine'));
    if(f.coverage&&f.coverage!=='complete')body.append(el('p','External availability: '+f.coverage,'fine'));
    if(receipt)body.append(el('p','Google event receipt saved'+(state!=='scheduled'&&s.status!=='completed'||a&&receipt.start!==a.start?' · review external update':''),'fine'));
    if(c.prepared.some(p=>p.id===s.id))body.append(el('p','ICS prepared; import not confirmed.','fine'));
    body.append(action('Workout details',()=>openSession(s)));
-   if(s.status==='planned'){const lock=lockWorkout(c,s,()=>{clearReview();renderCalendar();});if(lock)body.append(lock);body.append(action('Edit schedule',()=>reviewSingle(s.id),'primary'),action(state==='scheduled'?'Find alternatives':'Find a time',()=>reviewSingle(s.id)));if(a)body.append(action('Clear time',()=>{
+   if(s.status==='planned'){const lock=lockWorkout(c,s,()=>{clearReview();renderCalendar();});if(lock)body.append(lock);body.append(action('Edit schedule',()=>reviewSingle(s.id),'primary'),action(state==='scheduled'?'Find alternatives':'Find a time',()=>reviewSingle(s.id)));if(a?.manualOverride)body.append(action('Remove override protection',async()=>{
+    try{const fresh=await contextNow();if(!confirm('Remove manual override protection? Keep the current time. Normal constraints and automatic proposals will apply again.'))return;
+     const latest=await contextNow();if(JSON.stringify(fresh.plan)!==JSON.stringify(latest.plan)||JSON.stringify(fresh.calendar)!==JSON.stringify(latest.calendar))throw Error('Schedule changed. Review again.');
+     const next=recordPlacement(latest,{plan:latest.plan,calendar:removeOverrideProtection(latest.plan,latest.calendar,s.id)});savePlacement(next.plan,next.calendar);clearReview();status('Override protection removed. Time retained; review any conflicts.');await refresh();renderCalendar();
+    }catch(e){status(e.message);}
+   }));if(a)body.append(action('Clear time',()=>{
     try{if(!confirm('Clear this local time? Any Google event is unchanged and needs separate review.'))return;const c=loadCalendar(),plan=loadPlan(),session=plan.find(x=>x.id===s.id);if(!session||session.status!=='planned')throw Error('Workout changed.');
     const partner=session.brick?plan.find(x=>x.date===session.date&&x.sport==='cycling'):session.sport==='cycling'?plan.find(x=>x.date===session.date&&x.brick):null;
     const ids=new Set([s.id,...(partner?[partner.id]:[]),...(c.assignments.find(a=>a.id===s.id)?.routine??[])]);
@@ -132,6 +138,7 @@ function isDateMove(o,plan){return o.slots.some(a=>plan.find(s=>s.id===a.id)?.da
 function describeChange(o,plan,c){
  const box=el('div',undefined,'schedule-comparison');
  box.append(el('p','Current: '+originalSummary(o.ids,plan,c),'fine'),el('p','Proposed: '+changeSummary(o,plan)+(o.slots.some(a=>a.location)?' · '+o.slots.map(a=>a.location??'').join(' + '):'')));
+ if(o.manualOverride)box.append(el('strong','Manual override — protected after approval','manual-override-label'));
  if(isDateMove(o,plan))box.append(el('strong','Date change — explicit approval required','schedule-date-move'));
  return box;
 }
@@ -139,6 +146,34 @@ function changeSummary(o,plan){
  return o.slots.map(a=>{const s=plan.find(x=>x.id===a.id);return names[s?.sport]+' · '+pretty(a.date)+' '+localTime(a.start)+' · '+a.minutes+' min'+(s&&a.minutes!==s.minutes?' (was '+s.minutes+')':'');}).join(' + ');
 }
 function proposalBox(){const r=$('calProposal');r.replaceChildren();r.hidden=false;return r;}
+// A deliberate manual mode, never preselected for an ordinary placement.
+// Location confirmation is scoped to this exact draft, not to saved travel dates.
+function manualControls(form,group,calendar,reset,fields,initial=null){
+ const toggle=el('input');toggle.type='checkbox';toggle.checked=!!(initial?.manualOverride||group.some(s=>calendar.assignments.some(a=>a.id===s.id&&a.manualOverride)));
+ const lab=label('Manual override for this workout only',toggle);lab.className='cal-check';
+ const panel=el('div',undefined,'manual-override-panel'),locations=group.map(s=>{
+  const select=el('select'),names={home:'Home bike',gym:s.sport==='swimming'?'Pool':s.sport==='cycling'?'Stationary bike':s.sport==='running'?'Treadmill':'Strength facility',outdoors:'Outdoor route'};
+  for(const mode of manualModes(s)){const o=el('option',names[mode]);o.value=mode;select.append(o);}
+  select.value=initial?.slots.find(a=>a.id===s.id)?.location??calendar.assignments.find(a=>a.id===s.id)?.location??(s.sport==='running'?'gym':s.sport==='cycling'?'home':'gym');
+  if(!select.value)select.value=manualModes(s)[0];
+  panel.append(label(group.length>1?'Location · '+s.sport:'Workout location',select));return select;
+ });
+ const confirmAccess=el('input');confirmAccess.type='checkbox';
+ const confirmLabel=label('I confirm this location and actual facility access, opening hours and safe conditions for this workout.',confirmAccess);confirmLabel.className='cal-check';
+ panel.prepend(el('p','Use only if you have checked actual commitments. Travel dates, busy blocks and recurring defaults will remain unchanged. Workout overlaps and training safety checks still apply.','fine'));
+ panel.append(confirmLabel);panel.hidden=!toggle.checked;
+ form.append(lab,panel);
+ function sync(){panel.hidden=!toggle.checked;reset();}
+ toggle.onchange=()=>{confirmAccess.checked=false;sync();};
+ // Reconfirm facilities whenever the proposed date/time/location changes.
+ for(const field of [...fields,...locations])field.addEventListener('input',()=>{confirmAccess.checked=false;});
+ return {toggle,panel,clearConfirmation:()=>{confirmAccess.checked=false;},review:(plan,c,id,date,time,ctx,edit,combine)=>toggle.checked?manualPlacement(plan,c,id,date,time,ctx,edit,combine,locations.map(x=>x.value),confirmAccess.checked):exactPlacement(plan,c,id,date,time,ctx,edit,combine)};
+}
+function overrideWarnings(o){
+ const box=el('div',undefined,'manual-override-warning');
+ box.append(el('strong','Review exceptions before saving'),...(o.warnings.length?[list(o.warnings)]:[el('p','No hard scheduling exceptions at this time.','fine')]),el('p','This sets only the selected workout/group. Automatic scheduling will keep it in place. Google Calendar is unchanged.','fine'));
+ return box;
+}
 async function reviewSingle(id,initial=null){
  const token=++reviewSeq;
  status('Checking current availability…');
@@ -146,15 +181,15 @@ async function reviewSingle(id,initial=null){
   const snapshot=await contextNow();if(token!==reviewSeq)return;const {plan,calendar,context}=snapshot,s=plan.find(x=>x.id===id);if(!s)throw Error('Workout no longer exists.');
   const root=proposalBox();status('');root.append(el('h3','Schedule '+names[s.sport]),el('p','Current: '+s.date+' · '+s.minutes+' min. Changes are proposals only.','fine'));
   root.append(action('Dismiss / keep current',()=>{clearReview();status('No schedule changes made.');}));
-  if(!calendar.preferences.confirmed&&!calendar.logistics?.enabled){root.append(el('p','Save your training windows first.'));$('calendarPrefs').open=true;return;}
+  if(!calendar.preferences.confirmed&&!calendar.logistics?.enabled)root.append(el('p','Save training windows for automatic suggestions, or review an exact manual time.','fine'));
   const options=candidates(plan,calendar,id,context,5),combined=combinedOptions(plan,calendar,id,context),short=shortOptions(plan,calendar,id,context);
   const approve=async (o,valid=()=>true)=>{
    status('Checking placement…');
    try{let fresh=await contextNow();if(token!==reviewSeq||!valid())return;if(JSON.stringify(fresh.plan)!==JSON.stringify(snapshot.plan)||JSON.stringify(fresh.calendar)!==JSON.stringify(snapshot.calendar))throw Error('Schedule changed. Review new options.');
-    if(!confirm((isDateMove(o,plan)?'Move workout date from '+originalSummary(o.ids,plan,calendar)+' to ':'Apply ')+changeSummary(o,plan)+'? '+(o.coverage==='complete'?'Review last-minute commitments.':'Calendar coverage is '+o.coverage+'. Confirm you checked actual availability.')+' '+(o.routine?routineText(o.routine)+' '+o.warnings.join(' '):'')+' Google Calendar will not be changed.')){status('No schedule changes made. You can edit or dismiss the proposal.');return;}
+    if(!confirm((isDateMove(o,plan)?'Move workout date from '+originalSummary(o.ids,plan,calendar)+' to ':'Apply ')+changeSummary(o,plan)+'? '+(o.coverage==='complete'?'Review last-minute commitments.':'Calendar coverage is '+o.coverage+'. Confirm you checked actual availability.')+' '+(o.routine?routineText(o.routine)+' '+o.warnings.join(' '):'')+(o.manualOverride?' Manual override: '+o.warnings.join(' ')+' Confirm actual availability, facilities and recovery.':'')+' Google Calendar will not be changed.')){status('No schedule changes made. You can edit or dismiss the proposal.');return;}
     fresh=await contextNow();if(token!==reviewSeq||!valid())return;if(JSON.stringify(fresh.plan)!==JSON.stringify(snapshot.plan)||JSON.stringify(fresh.calendar)!==JSON.stringify(snapshot.calendar))throw Error('Schedule changed. Review again.');
-    const next=recordPlacement(fresh,applyPlacement(fresh.plan,fresh.calendar,id,o,fresh.context));savePlacement(next.plan,next.calendar);selected=o.date;status('Schedule saved locally. Review publishing separately.');clearReview();await refresh();renderCalendar();
-   }catch(e){status(e.message);}
+    const next=recordPlacement(fresh,applyPlacement(fresh.plan,fresh.calendar,id,o,fresh.context));savePlacement(next.plan,next.calendar);selected=o.date;status(o.manualOverride?'Schedule saved locally. Manual override protected. Review publishing separately.':'Schedule saved locally. Review publishing separately.');clearReview();await refresh();renderCalendar();
+   }catch(e){status(e.message);message.textContent=e.message+' No schedule changes were saved.';}
   };
   root.append(action('Refresh alternatives',()=>reviewSingle(id)));
   const group=editableGroup(plan,calendar,id),first=group[0],assigned=calendar.assignments.find(a=>a.id===first.id);
@@ -165,22 +200,24 @@ async function reviewSingle(id,initial=null){
   form.append(label('Choose exact date',date),label(group.length>1?'First workout start time':'Start time',time),label(group.length>1?'First workout duration (min)':'Workout duration (min)',minutes));
   form.append(el('p','Time edits keep the current workout date. Change the date field yourself to move it.','fine'));
   form.append(el('p',group.length>1?'Linked sessions remain together. Change component durations in Training.':'You can keep or shorten the prescribed duration here. Review longer sessions in Training.','fine'));
-  const b=el('button','Review exact time');b.type='submit';form.append(b);
+  const b=el('button','Review exact time');b.type='submit';
   const preview=el('div');preview.setAttribute('aria-live','polite');
-  const message=el('p','','fine');message.setAttribute('role','status');form.append(message);
+  const message=el('p','','error');message.setAttribute('role','status');
   let previewVersion=0;
   const reset=()=>{previewVersion++;preview.replaceChildren();message.textContent='';};
-  const fill=o=>{reset();date.value=s.date;time.value=localTime(o.slots[0].start);minutes.value=o.slots[0].minutes;form.scrollIntoView({block:'center'});date.focus({preventScroll:true});};
+  const manual=manualControls(form,group,calendar,reset,[date,time,minutes],initial);
+  form.append(b,message,preview);
+  const fill=o=>{reset();manual.clearConfirmation();date.value=s.date;time.value=localTime(o.slots[0].start);minutes.value=o.slots[0].minutes;form.scrollIntoView({block:'center'});date.focus({preventScroll:true});};
   form.oninput=reset;
   form.onsubmit=e=>{e.preventDefault();reset();const version=previewVersion;
-   try{const o=exactPlacement(plan,calendar,id,date.value,time.value,context,group.length===1?Number(minutes.value):false);
+   try{const o=manual.review(plan,calendar,id,date.value,time.value,context,group.length===1?Number(minutes.value):false,false);
     preview.append(describeChange(o,plan,calendar),el('p','Availability: '+o.coverage+' · '+o.warnings.join(' '),'fine'));
-    if(o.routine)preview.append(showRoutine(o.routine));preview.append(action('Confirm edited time',()=>{if(version===previewVersion)approve(o,()=>version===previewVersion);},'primary'));
+    if(o.routine)preview.append(showRoutine(o.routine));if(o.manualOverride)preview.append(overrideWarnings(o));preview.append(action(o.manualOverride?'Review and save override':'Confirm edited time',()=>{if(version===previewVersion)approve(o,()=>version===previewVersion);},'primary'));
    }catch(err){message.textContent=err.message;}
   };
-  root.append(el('h4','Edit date, time and duration'),form,preview);
+  root.append(el('h4','Edit date, time and duration'),form);
   if(initial&&initial.ids.join("|")===group.map(x=>x.id).join("|"))fill(initial);
-  if(!options.length)root.append(el('p','No full-duration time meets the saved constraints. Do not force a missed workout into another day.','fine'));
+  if(!options.length)root.append(el('p','No automatic full-duration alternatives under saved constraints. Keep the current workout, or deliberately review a manual override if actual availability permits.','fine'));
   for(const [i,o] of options.entries()){
    const a=el('div',undefined,'cal-option');a.append(el('p',i===0?'Preferred alternative':'Alternative','fine'),describeChange(o,plan,calendar),el('p','Availability: '+o.coverage+' · '+o.warnings.join(' '),'fine'),action('Approve '+pretty(o.date)+' '+localTime(o.slots[0].start),()=>approve(o)),action('Edit time on current date',()=>fill(o)));if(isDateMove(o,plan))a.append(action('Edit proposed date '+pretty(o.date),()=>{fill(o);date.value=o.date;}));if(o.routine)a.append(showRoutine(o.routine));root.append(a);
   }
@@ -201,7 +238,7 @@ async function reviewWeek(){
   if(mode==='validate'&&calendar.logistics?.enabled){
    root.append(el('p','Validation only — no workouts or times changed.'));
    const sessions=plan.filter(s=>s.date>=chosen&&s.date<=dayAdd(chosen,6)&&s.status==='planned');
-   for(const s of sessions){const f=conflictFor(plan,calendar,s,context.now);root.append(el('p',pretty(s.date)+' · '+names[s.sport]+' · '+(f.state==='scheduled'&&!f.conflicts.length?'Ready for review':f.conflicts.join(' ')||f.state),'fine'));}
+   for(const s of sessions){const f=conflictFor(plan,calendar,s,context.now);root.append(el('p',pretty(s.date)+' · '+names[s.sport]+' · '+(f.state==='scheduled'&&!f.conflicts.length?(f.manual?'Manual override · protected':'Ready for review'):f.conflicts.join(' ')||f.state),'fine'));}
    root.append(el('p',batch.unplaced.length+' future sessions need placement or review. Choose Repair to propose minimal changes.','fine'));return;
   }
   if(!batch.options.length&&!batch.unplaced.length){root.append(el('p','No new placements. Existing times were not overwritten.'));return;}
@@ -236,17 +273,18 @@ async function reviewWeek(){
      const clear=()=>{msg.textContent='';preview.replaceChildren();};
      form.append(el('h4','Edit this draft placement'),el('p','The original workout date is selected. To move the workout, deliberately change the date. No other draft choices will be lost.','fine'),
       label('Choose exact date',date),label(group.length>1?'First workout start time':'Start time',time),label(group.length>1?'First workout duration (min)':'Workout duration (min)',minutes));
-     if(moved)form.append(action('Use proposed date '+pretty(x.option.date),()=>{date.value=x.option.date;clear();}));
+     if(moved)form.append(action('Use proposed date '+pretty(x.option.date),()=>{date.value=x.option.date;manual.clearConfirmation();clear();}));
+     const manual=manualControls(form,group,calendar,clear,[date,time,minutes],x.option);
      const submit=el('button','Review exact time');submit.type='submit';form.append(submit,action('Back to weekly review',()=>{editing=null;renderDraft();}),msg,preview);
      form.oninput=clear;
      form.onsubmit=e=>{e.preventDefault();clear();try{
-      const prior=replay(choices.slice(0,i)),o=exactPlacement(prior.plan,prior.calendar,x.id,date.value,time.value,ctx,group.length===1?Number(minutes.value):false,group.length>1);
+      const prior=replay(choices.slice(0,i)),o=manual.review(prior.plan,prior.calendar,x.id,date.value,time.value,ctx,group.length===1?Number(minutes.value):false,group.length>1);
       // Check the rest of the selected draft without making any writes. If a
       // rest-of-week conflict appears, retain the edit and let the user adjust.
       const revised={...x,option:o,included:true};
       let issue='';try{replay([...choices.slice(0,i),revised,...choices.slice(i+1)]);}catch(err){issue='Other selected placements may now conflict. Review their times or uncheck them before approval. '+err.message;}
       preview.append(describeChange(o,plan,calendar),el('p','Availability: '+o.coverage+' · '+o.warnings.join(' '),'fine'));
-      if(o.routine)preview.append(showRoutine(o.routine));if(issue)preview.append(el('p',issue,'error'));
+      if(o.routine)preview.append(showRoutine(o.routine));if(o.manualOverride)preview.append(overrideWarnings(o));if(issue)preview.append(el('p',issue,'error'));
       preview.append(action('Keep edit in weekly draft',()=>{x.option=o;x.included=true;editing=null;renderDraft();status('Draft updated. Nothing saved yet.');},'primary'));
      }catch(err){msg.textContent=err.message;}};
      card.append(form);queueMicrotask(()=>form.scrollIntoView({block:'center'}));
@@ -267,7 +305,7 @@ async function reviewWeek(){
      if(editing!==null||JSON.stringify(choices)!==JSON.stringify(approvedChoices))throw Error('Draft changed. Review again.');
      replay(approvedChoices,fresh,{...fresh.context,mode});
      const moves=chosenOptions.filter(x=>isDateMove(x.option,plan)).flatMap(x=>[originalSummary(x.option.ids,plan,calendar)+' → '+changeSummary(x.option,plan)]);
-     if(!confirm('Apply '+chosenOptions.length+' placement groups? '+(moves.length?'Date moves: '+moves.join('; ')+'. ':'No dates changed. ')+'Confirm actual availability. No Google Calendar changes yet.')){status('No schedule changes made. You can edit or dismiss the proposal.');return;}
+     if(!confirm('Apply '+chosenOptions.length+' placement groups? '+(moves.length?'Date moves: '+moves.join('; ')+'. ':'No dates changed. ')+'Confirm actual availability. '+chosenOptions.filter(x=>x.option.manualOverride).map(x=>'Manual override '+changeSummary(x.option,plan)+': '+x.option.warnings.join(' ')).join('; ')+' No Google Calendar changes yet.')){status('No schedule changes made. You can edit or dismiss the proposal.');return;}
      fresh=await contextNow();if(token!==reviewSeq)return;
      if(JSON.stringify(fresh.plan)!==JSON.stringify(plan)||JSON.stringify(fresh.calendar)!==JSON.stringify(calendar))throw Error('Schedule changed. Review again.');
      if(editing!==null||JSON.stringify(choices)!==JSON.stringify(approvedChoices))throw Error('Draft changed. Review again.');
@@ -404,6 +442,7 @@ function publishData(){
 function reviewPublish(){
  try{const payload=publishData(),root=$('calPublishReview');root.replaceChildren();const box=el('div',undefined,'cal-review');
   box.append(el('h4','Publishing review'),el('p',payload.events.length+' new or changed event(s); '+payload.blocked.length+' blocked or past; '+payload.review.length+' existing event(s) need separate review.'));
+  if(payload.blocked.length)box.append(el('p','Manual overrides that still overlap imported busy time cannot be exported here. Review external availability separately; local decisions remain saved.','fine'));
   for(const e of payload.events)box.append(el('p',localDate(e.start)+' '+localTime(e.start)+'–'+localTime(e.end)+' · '+e.title+(e.priorEventId?' · update existing':' · search before creating')+' · coverage '+e.coverage+(e.preparedICS?' · ICS already prepared; check for existing event':''),'fine'));
   if(payload.review.length)box.append(el('p','Some previously linked events are no longer current. Inspect and authorize removal or update separately in ChatGPT. Nothing is deleted.','fine'));
   if(payload.events.length)box.append(action('Copy publishing request',async()=>{try{if(JSON.stringify(publishData())!==JSON.stringify(payload))throw Error('Schedule or publish settings changed. Review again.');if(!confirm('Copy these '+payload.events.length+' workout event proposals for review in ChatGPT? No events are written yet.'))return;await copyOrShow(publishRequest(payload),box,'calPublishStatus');}catch(e){status(e.message,'calPublishStatus');}},'primary'));

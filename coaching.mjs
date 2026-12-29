@@ -1,4 +1,4 @@
-import {profileForDate,benchmarkAge} from './training-tools.mjs?v=0631';
+import {profileForDate,benchmarkAge} from './training-tools.mjs?v=0632';
 // Structured prescriptions use only the benchmarks entered locally by the athlete.
 // All intensity ranges are estimates, not measured thresholds or a race-power test.
 const pace=v=>Math.floor(Math.round(v)/60)+':'+String(Math.round(v)%60).padStart(2,'0');

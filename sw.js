@@ -1,6 +1,6 @@
 // Release-keyed requests prevent a restored/cached HTML shell from pairing with
 // stale JavaScript modules. Only static shell caches are cleaned; never user data.
-const release='0631',cache='triathlon-shell-v0631';
+const release='0632',cache='triathlon-shell-v0632';
 const versioned=['app.js','planner.mjs','coaching.mjs','planner-ui.mjs','training-tools.mjs','storage.mjs','history.mjs','metrics.mjs','restore.mjs','calendar.mjs','calendar-ui.mjs','logistics.mjs','logistics-ui.mjs','recovery.mjs','recovery-ui.mjs','apple-health.mjs','worker.js','style.css'];
 const assets=['./','./index.html','./manifest.webmanifest','./sample-wahoo.fit','./sample-form.zip',...versioned.map(p=>'./'+p+'?v='+release)];
 const urls=new Set(assets.map(p=>new URL(p,self.registration.scope).href));

@@ -127,3 +127,8 @@ textarea{border-radius:10px;border:1px solid #9cb5a8;padding:10px;color:var(--in
 #calContextDateStatus{color:var(--ink);font-weight:650}
 @media(min-width:650px){.cal-context-dates{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:500px){#calManualForm .cal-pair{grid-template-columns:minmax(0,1fr)}}
+.manual-override-panel,.manual-override-warning{display:grid;gap:8px;border:1px solid var(--rule);padding:12px;border-radius:10px;min-width:0;overflow-wrap:anywhere}
+.manual-override-panel[hidden]{display:none}
+.manual-override-warning{border-color:var(--accent);margin:8px 0}
+.manual-override-label{display:inline-block;font-size:.88rem;border:1px solid var(--accent);padding:4px 7px;border-radius:6px;overflow-wrap:anywhere}
+#calProposal input[type=date],#calProposal input[type=time]{box-sizing:border-box;max-width:100%;min-width:0;width:100%}
