@@ -1,3 +1,9 @@
+# Current release — v0.6.3 deployed and accepted
+
+- Physical iPhone acceptance: **PASSED (12/12)**, user-reported December 28, 2026. All checklist items accepted. Production release via PR #9; final regression run 52405033142 and Pages run 52405031234 succeeded.
+- Follow-up issues retained: start-date changes should advance an invalid end date; inline date validation and mobile date-field layout; calendar-derived travel context and prefilled dates, combined availability/context import and duplicate prevention; clear handling of smart quotation marks in pasted JSON. Free/Busy should remain authoritative for hard time conflicts, separate from travel context. These are proposed improvements, not authorized development.
+- No next-version development authorized. Documentation-only acceptance record; no application or personal data changes. Additional expenditure $0.
+
 # Project status — v0.6.2 deployed and accepted
 
 ## v0.6.2 — deployed December 28, 2026
