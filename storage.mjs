@@ -1,9 +1,9 @@
 // Keep original localStorage keys. Never replace unreadable values with empty data.
-import {cleanProfile,isDate} from './training-tools.mjs?v=070';
-import {planAnchor,sports,sessionWeek} from './planner.mjs?v=070';
-import {cleanRecovery,emptyRecovery} from './recovery.mjs?v=070';
-import {cleanCalendar,emptyCalendar} from './calendar.mjs?v=070';
-import {cleanNutrition,emptyNutrition} from './nutrition.mjs?v=070';
+import {cleanProfile,isDate} from './training-tools.mjs?v=080';
+import {planAnchor,sports,sessionWeek} from './planner.mjs?v=080';
+import {cleanRecovery,emptyRecovery} from './recovery.mjs?v=080';
+import {cleanCalendar,emptyCalendar} from './calendar.mjs?v=080';
+import {cleanNutrition,emptyNutrition} from './nutrition.mjs?v=080';
 export const NUTRITION_KEY='triathlon-nutrition-v07';
 export function loadNutrition(){return cleanNutrition(read(NUTRITION_KEY,emptyNutrition()));}
 export function saveNutrition(n){localStorage.setItem(NUTRITION_KEY,JSON.stringify(cleanNutrition(n)));}

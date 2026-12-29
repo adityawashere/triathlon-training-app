@@ -1,8 +1,8 @@
 // Local athlete data only. Readiness rules are conservative coaching heuristics,
 // not medical tests. All date boundaries use the existing training timezone.
-import {dayAdd,localDay} from './planner.mjs?v=070';
-import {isDate} from './training-tools.mjs?v=070';
-import {identity} from './history.mjs?v=070';
+import {dayAdd,localDay} from './planner.mjs?v=080';
+import {isDate} from './training-tools.mjs?v=080';
+import {identity} from './history.mjs?v=080';
 
 export const METRICS={
  hrv:{label:'HRV (SDNN)',unit:'ms',min:1,max:500},

@@ -1,14 +1,15 @@
-import {initCalendar,renderCalendar} from './calendar-ui.mjs?v=070';
-import {initRecovery,renderRecovery} from './recovery-ui.mjs?v=070';
-import {initPlanner,renderPlanner,openWorkout} from './planner-ui.mjs?v=070';
-import {fullBackup} from './restore.mjs?v=070';
-import {loadPlan,loadProfile,saveProfile,replaceLocalState,loadRecovery,loadCalendar,loadNutrition} from './storage.mjs?v=070';
-import {updateProfile} from './training-tools.mjs?v=070';
-import {saveHistory,readHistory,weekly} from './history.mjs?v=070';
-import { LIMIT, printable, clock } from './metrics.mjs?v=070';
-import {initNutrition,renderNutrition,renderNutritionToday} from './nutrition-ui.mjs?v=070';
+import {googleForeground} from './google-calendar-ui.mjs?v=080';
+import {initCalendar,renderCalendar} from './calendar-ui.mjs?v=080';
+import {initRecovery,renderRecovery} from './recovery-ui.mjs?v=080';
+import {initPlanner,renderPlanner,openWorkout} from './planner-ui.mjs?v=080';
+import {fullBackup} from './restore.mjs?v=080';
+import {loadPlan,loadProfile,saveProfile,replaceLocalState,loadRecovery,loadCalendar,loadNutrition} from './storage.mjs?v=080';
+import {updateProfile} from './training-tools.mjs?v=080';
+import {saveHistory,readHistory,weekly} from './history.mjs?v=080';
+import { LIMIT, printable, clock } from './metrics.mjs?v=080';
+import {initNutrition,renderNutrition,renderNutritionToday} from './nutrition-ui.mjs?v=080';
 const $=id=>document.getElementById(id);
-if(document.documentElement.dataset.release!=='070')throw Error('App shell and script release mismatch. Reopen the app online without clearing data.');
+if(document.documentElement.dataset.release!=='080')throw Error('App shell and script release mismatch. Reopen the app online without clearing data.');
 const appearance=$('appearance');function setAppearance(value){const theme=value==='light'?'light':'dark';document.documentElement.dataset.theme=theme;appearance.value=theme;const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content=theme==='light'?'#f4f7f3':'#101211';}try{setAppearance(localStorage.getItem('triathlon-appearance'));}catch{setAppearance('dark');}appearance.onchange=()=>{setAppearance(appearance.value);try{localStorage.setItem('triathlon-appearance',appearance.value);}catch{ $('restoreStatus').textContent='Appearance could not be saved on this device.'; }};
 const files=$('files'), status=$('status'), units=$('units');
 let data=[], busy=false, worker, sequence=0;
@@ -62,7 +63,7 @@ function work(items,sample,stamp){
   if(!items.length){setBusy(false);render();return;}
   worker?.terminate();
   try {
-    worker=new Worker('./worker.js?v=070');
+    worker=new Worker('./worker.js?v=080');
     const finish=()=>{worker?.terminate();worker=undefined;setBusy(false);render();};
     worker.onmessage=async e=>{
       if(stamp!==sequence)return;
@@ -123,7 +124,7 @@ $('backup').onclick=async()=>{try{const rows=await readHistory();const url=URL.c
 
 const tabs=[...document.querySelectorAll('nav [data-tab]')].map(b=>b.dataset.tab).filter(id=>$(id));
 function showTab(t){if(!tabs.includes(t))return;for(const id of tabs)$(id).hidden=id!==t;for(const b of document.querySelectorAll('nav [data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===t));}
-for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{showTab(b.dataset.tab);if(b.dataset.tab==='recovery')renderRecovery();if(b.dataset.tab==='calendar')renderCalendar();if(b.dataset.tab==='nutrition')renderNutrition({refreshForm:true});if(b.dataset.tab==='today')renderNutritionToday();};showTab('today');
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{showTab(b.dataset.tab);if(b.dataset.tab==='recovery')renderRecovery();if(b.dataset.tab==='calendar'){renderCalendar();googleForeground();}if(b.dataset.tab==='nutrition')renderNutrition({refreshForm:true});if(b.dataset.tab==='today')renderNutritionToday();};showTab('today');
 $('filter').onchange=refreshHistory;
 $('restore').onclick=()=>$('restoreFile').click();
 $('restoreFile').onchange=async()=>{

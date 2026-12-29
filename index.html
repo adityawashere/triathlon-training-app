@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="en" data-release="070">
+<html lang="en" data-release="080">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101211">
 <meta name="color-scheme" content="dark light">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'self' https://api.open-meteo.com; manifest-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self'; worker-src 'self'; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://api.open-meteo.com https://accounts.google.com/gsi/ https://www.googleapis.com/calendar/v3/; manifest-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <title>70.3 Training</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=070">
-<script type="module" src="app.js?v=070"></script>
+<link rel="stylesheet" href="style.css?v=080">
+<script type="module" src="app.js?v=080"></script>
 </head>
 <body>
 <main class="wrap">
-  <header class="top"><span class="wordmark">70.3 <span>TRAINING LAB</span></span><span class="private">v0.7 · On-device</span></header><nav class="nav" aria-label="Sections"><button data-tab="today">Today</button><button data-tab="calendar">Calendar</button><button data-tab="training">Training</button><button data-tab="performance">Performance</button><button data-tab="recovery">Recovery</button><button data-tab="nutrition">Nutrition</button><button data-tab="settings">Settings</button></nav>
+  <header class="top"><span class="wordmark">70.3 <span>TRAINING LAB</span></span><span class="private">v0.8 · On-device</span></header><nav class="nav" aria-label="Sections"><button data-tab="today">Today</button><button data-tab="calendar">Calendar</button><button data-tab="training">Training</button><button data-tab="performance">Performance</button><button data-tab="recovery">Recovery</button><button data-tab="nutrition">Nutrition</button><button data-tab="settings">Settings</button></nav>
 <p id="appBootStatus" role="status" class="fine">Loading this release… If this message stays visible, close and reopen the app while online. Do not clear website data.</p>
 <div id="appUpdateStatus" class="fine" role="status" hidden>A new version is ready. Save any edits first. <button id="reloadApp" type="button">Reload app</button></div>
 <section id="today" class="panel"><h2>Today</h2><p id="todaySummary">Loading history…</p><div id="todayReadiness"></div><div id="todayCalendar"></div><div id="weekProgress"></div><div id="dailyPlan"></div><div id="todayNutrition"></div><button data-tab="training">Training plan and imports</button></section><div id="training"><section class="panel"><h2>Training plan</h2><details id="planSetup"><summary>Start or replace a training block</summary><label>Start date <input id="planStart" type="date"></label><button id="generatePlan">Generate first four weeks</button></details><button id="extendPlan" class="primary" hidden>Generate next four weeks</button><p id="planStatus" role="status"></p><p id="planGuidance"></p><label id="planBlockLabel" hidden>View training block <select id="planBlock"></select></label><div id="planList"></div><details><summary>Race roadmap and weekly targets (provisional)</summary><div id="raceRoadmap"></div></details><details id="assessmentPanel"><summary>Fitness assessments and training zones</summary><div id="assessments"></div>
@@ -72,16 +72,28 @@
 <details><summary>Preparation, travel and recovery buffers</summary><div id="calendarBuffers"></div><label>Minimum minutes between workouts (except linked brick)<input name="spacing" type="number" min="0" max="360" required></label><label>Brick transition minutes<input name="transition" type="number" min="0" max="30" required></label></details>
 <button type="submit" class="primary">Save training preferences</button><p id="calPrefsStatus" role="status"></p></form></details>
 <details id="calendarBusy" class="recovery-section"><summary>Google Calendar availability, travel &amp; busy blocks</summary>
-<p>Copy one request into ChatGPT to retrieve busy times and identify travel dates, including Free events. Confirm facility access and review before importing. The app does not directly sign in to Google or store private event details.</p>
+<details id="googleDirect" class="cal-review"><summary>Connect Google Calendar directly</summary>
+<p class="fine">Optional, free Google API connection. Requires a one-time Web application client ID. Google sign-in runs only when requested; access tokens expire and stay in memory. No private event titles or credentials are saved or included in backups. Manual import remains available. <a href="https://github.com/adityawashere/triathlon-training-app/blob/calendar-sync-v0.8/GOOGLE_SYNC_GUIDE.md" target="_blank" rel="noopener noreferrer">Setup guide</a>.</p>
+<label>Google OAuth client ID<input id="googleClientId" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="…apps.googleusercontent.com"></label>
+<label class="cal-check"><input type="checkbox" id="googleReadContext"> Also read event titles and dates for conservative travel/reminder suggestions (optional; read only, no titles saved)</label>
+<label class="cal-check"><input type="checkbox" id="googleWrite"> Optional publishing permission (Google grants edit access to calendars you own; this app writes only to your uniquely named 70.3 Training calendar after approval)</label>
+<div class="actions"><button id="googlePrepare" type="button">Prepare connection</button><button id="googleConnect" type="button" disabled>Connect to Google</button></div>
+<p id="googleConnected" class="fine"></p>
+<div id="googleCalendarList"></div>
+<label class="cal-check"><input type="checkbox" id="googleAuto"> Automatically update busy times when app returns to foreground while authorized (complete results only; travel always reviewed)</label>
+<div class="actions"><button id="googleConfirmSelection" type="button" disabled>Save calendar selection</button><button id="googleRefresh" type="button" class="primary" disabled>Refresh Google availability</button><button id="googleDisconnect" type="button">Disconnect locally</button></div>
+<p id="googleStatus" role="status"></p></details>
+<p>Manual fallback: copy one request into ChatGPT to retrieve busy times and identify travel dates, including Free events. Confirm facility access and review before importing.</p>
 <div class="actions"><button id="calCopyCombined" type="button" class="primary">Copy availability + travel request</button><button id="calCopyBusy" type="button">Copy availability request</button><button id="calBusyFileButton" type="button">Choose calendar JSON</button><input id="calBusyFile" type="file" accept=".json,application/json" hidden></div>
 <label>Paste calendar JSON (combined or availability only) <textarea id="calBusyPaste" rows="4"></textarea></label><button id="calBusyPreview" type="button">Review availability</button><p id="calImportStatus" role="status"></p><div id="calImportReview"></div>
 <form id="calManualForm" class="stacked"><h3>Add a private busy block</h3><label>Date<input name="date" type="date" required></label><div class="cal-pair"><label>Start<input name="start" type="time" required></label><label>End<input name="end" type="time" required></label></div><button type="submit">Save busy block</button></form>
 <div id="calManualList"></div><button id="calRemoveSnapshot" type="button">Remove imported availability</button>
 </details>
 <details id="calendarPublish" class="recovery-section"><summary>Publish workouts to Google Calendar</summary>
-<p>Review the selected week. Copy a request into ChatGPT, review proposed changes there and approve only the specific events for your dedicated <strong>70.3 Training</strong> calendar. Nothing is written directly from this app.</p>
+<p>Review the selected week. Copy a request into ChatGPT, review proposed changes there and approve only the specific events for your dedicated <strong>70.3 Training</strong> calendar. Direct publishing below requires the separate optional Google permission and a fresh complete availability check. No event is written without approval.</p>
 <label class="cal-check"><input type="checkbox" id="calPublishDetails"> Include workout instructions (may include benchmark-based targets)</label>
 <button type="button" id="calReviewPublish">Review this week’s events</button><div id="calPublishReview"></div>
+<button type="button" id="googlePublishPreview" disabled>Review direct Google publishing</button><p id="googlePublishStatus" role="status"></p><div id="googlePublishReview"></div>
 <label>Paste verified Google Calendar receipt<textarea id="calReceiptPaste" rows="4"></textarea></label><button id="calReceiptReview" type="button">Review receipt</button><div id="calReceiptPreview"></div><p id="calPublishStatus" role="status"></p>
 <details><summary>One-time ICS file alternative</summary><p class="fine">Google Calendar file imports are not two-way sync. Import once to the dedicated calendar, typically from a computer. Stable workout UIDs and a local preparation journal prevent repeated export by default, but Google may still create duplicates. Prefer the ChatGPT publishing workflow on iPhone.</p><button id="calICS" type="button">Prepare new events as ICS</button></details>
 </details>
