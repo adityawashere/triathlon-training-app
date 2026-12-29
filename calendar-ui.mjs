@@ -1,11 +1,12 @@
-import {renderPersonal,showRoutine,routineText,recoveryCard,lockWorkout} from './logistics-ui.mjs?v=070';
-import {isRecoveryDay} from './logistics.mjs?v=070';
-import {dayAdd,localDay,sports} from './planner.mjs?v=070';
-import {prescribe} from './coaching.mjs?v=070';
-import {assessReadiness} from './recovery.mjs?v=070';
-import {loadPlan,loadProfile,loadRecovery,loadCalendar,saveCalendar,savePlacement} from './storage.mjs?v=070';
-import {readHistory} from './history.mjs?v=070';
-import {ZONE,MIN,DAY,iso,wallTime,localDate,localTime,weekday,monday,timeLabel,timeMinute,emptyCalendar,cleanPreferences,cleanCalendar,parseCalendarImport,cleanContexts,parseContexts,contextKey,contextReviewRows,mergeReviewedContexts,dateContext,recordPlacement,undoPlacement,busyIntervals,coverageFor,assignmentStatus,conflictFor,candidates,combinedOptions,scheduleRoutine,shortOptions,exactPlacement,manualPlacement,manualModes,removeOverrideProtection,editableGroup,weekProposal,applyPlacement,publication,parseReceipts,makeICS} from './calendar.mjs?v=070';
+import {initGoogleCalendar,googleForeground} from './google-calendar-ui.mjs?v=080';
+import {renderPersonal,showRoutine,routineText,recoveryCard,lockWorkout} from './logistics-ui.mjs?v=080';
+import {isRecoveryDay} from './logistics.mjs?v=080';
+import {dayAdd,localDay,sports} from './planner.mjs?v=080';
+import {prescribe} from './coaching.mjs?v=080';
+import {assessReadiness} from './recovery.mjs?v=080';
+import {loadPlan,loadProfile,loadRecovery,loadCalendar,saveCalendar,savePlacement} from './storage.mjs?v=080';
+import {readHistory} from './history.mjs?v=080';
+import {ZONE,MIN,DAY,iso,wallTime,localDate,localTime,weekday,monday,timeLabel,timeMinute,emptyCalendar,cleanPreferences,cleanCalendar,parseCalendarImport,cleanContexts,parseContexts,contextKey,contextReviewRows,mergeReviewedContexts,dateContext,recordPlacement,undoPlacement,busyIntervals,coverageFor,assignmentStatus,conflictFor,candidates,combinedOptions,scheduleRoutine,shortOptions,exactPlacement,manualPlacement,manualModes,removeOverrideProtection,editableGroup,weekProposal,applyPlacement,publication,parseReceipts,makeICS} from './calendar.mjs?v=080';
 
 const $=id=>document.getElementById(id);
 const el=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;if(cls)n.className=cls;return n;};
@@ -481,6 +482,7 @@ export async function renderCalendar({plan,rows,historyAvailable=true,refreshFor
 }
 export function initCalendar(reload,open){
  initialized=true;refresh=reload;openSession=open;
+ initGoogleCalendar({getDate:()=>selected,onPreview:availabilityPreview,onRefresh:()=>{clearReview();renderCalendar();}});
  try{prefForm(loadCalendar());}catch(e){status(e.message);}
  $('calToday').onclick=()=>selectDay(localDay());$('calPrev').onclick=()=>movePeriod(-1);$('calNext').onclick=()=>movePeriod(1);$('calDate').onchange=()=>{if($('calDate').value)selectDay($('calDate').value);};
  for(const b of document.querySelectorAll('[data-cal-view]'))b.onclick=()=>{view=b.dataset.calView;weekAgenda=false;clearReview();renderCalendar();};

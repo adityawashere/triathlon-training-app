@@ -1,6 +1,6 @@
 // Local-only assessment, planning and matching helpers. No network or device APIs.
-import {dayAdd,localDay,sessionWeek,sports} from './planner.mjs?v=070';
-import {identity} from './history.mjs?v=070';
+import {dayAdd,localDay,sessionWeek,sports} from './planner.mjs?v=080';
+import {identity} from './history.mjs?v=080';
 export const isDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&dayAdd(s,0)===s;
 export const benchmarkTypes={ftp:{label:'Cycling FTP',min:1,max:1000,unit:'W'},run5k:{label:'5K benchmark',min:12,max:120,unit:'min'},swim100:{label:'Easy swim pace',min:45,max:600,unit:'sec/100 yd'},css100:{label:'Estimated CSS',min:45,max:600,unit:'sec/100 yd'}};
 const allowedMethods=['manual','legacy','direct-ftp','20-minute-estimate','measured-5k','easy-swim','400-200-css'];

@@ -35,7 +35,7 @@ try{
  await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration(),old=navigator.serviceWorker.controller;
   const changed=new Promise(r=>navigator.serviceWorker.addEventListener('controllerchange',r,{once:true}));await reg.update();
   if(navigator.serviceWorker.controller===old)await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('New worker did not take control')),15000))]);});
- await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.release==='070'&&document.querySelector('#todaySummary')?.textContent.includes('0 saved'));
+ await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.release==='080'&&document.querySelector('#todaySummary')?.textContent.includes('0 saved'));
  assert.deepEqual(await state(),placed);
  await page.locator('nav [data-tab=calendar]').click();await page.locator('#calDate').fill(anchor);
  await page.locator('#personalMode').selectOption('repair');await page.locator('#calSuggestWeek').click();

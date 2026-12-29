@@ -1,5 +1,5 @@
 // Local-only nutrition planning. Advice is range-based, never a calorie ceiling.
-import {dayAdd,localDay} from './planner.mjs?v=070';
+import {dayAdd,localDay} from './planner.mjs?v=080';
 export const departments=['Produce','Meat & seafood','Dairy & eggs','Bakery','Pantry','Frozen','Other'];
 export const slots=['Breakfast','Lunch','Dinner','Snack'];
 const DAY=86400000, own=(o,k)=>Object.hasOwn(o,k), fail=m=>{throw Error(m)}, obj=x=>x&&typeof x==='object'&&!Array.isArray(x), str=(s,n,required=false)=>{if(typeof s!=='string'||s.length>n||required&&!s.trim())fail('Invalid text field.');return s.trim()}, num=(x,min,max)=>{if(typeof x!=='number'||!Number.isFinite(x)||x<min||x>max)fail('Number outside supported range.');return x}, date=x=>{if(typeof x!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x)||!Number.isFinite(Date.parse(x))||new Date(x).toISOString().slice(0,10)!==x)fail('Choose a valid date.');return x}, id=x=>{if(typeof x!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(x))fail('Invalid record ID.');return x};

@@ -1,6 +1,6 @@
-import {cleanNutrition,emptyNutrition,saveWeight,dayNutrition,weekStart,slots,departments,groceryList,mealTotals,parseIngredient,suggestDinners} from './nutrition.mjs?v=070';
-import {loadNutrition,saveNutrition,loadPlan} from './storage.mjs?v=070';
-import {localDay,dayAdd} from './planner.mjs?v=070';
+import {cleanNutrition,emptyNutrition,saveWeight,dayNutrition,weekStart,slots,departments,groceryList,mealTotals,parseIngredient,suggestDinners} from './nutrition.mjs?v=080';
+import {loadNutrition,saveNutrition,loadPlan} from './storage.mjs?v=080';
+import {localDay,dayAdd} from './planner.mjs?v=080';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e},uid=()=>crypto.randomUUID?.()??'n-'+Date.now()+'-'+Math.random().toString(36).slice(2),opt=(s,value)=>{const o=el('option',s);o.value=value;return o},status=(msg)=>{$('nutritionStatus').textContent=msg},fmt=n=>Number(n.toFixed(1)),range=r=>r?r.join('–')+' g':'—';
 const form=id=>$(id), fval=(f,k)=>f.elements.namedItem(k).value, optional=(f,k)=>fval(f,k)===''?null:Number(fval(f,k));
 let editorId=null,mealId=null,suggestion=null;

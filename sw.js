@@ -1,7 +1,7 @@
 // Release-keyed requests prevent a restored/cached HTML shell from pairing with
 // stale JavaScript modules. Only static shell caches are cleaned; never user data.
-const release='070',cache='triathlon-shell-v070';
-const versioned=['app.js','planner.mjs','coaching.mjs','planner-ui.mjs','training-tools.mjs','storage.mjs','history.mjs','metrics.mjs','restore.mjs','calendar.mjs','calendar-ui.mjs','logistics.mjs','logistics-ui.mjs','recovery.mjs','recovery-ui.mjs','apple-health.mjs','nutrition.mjs','nutrition-ui.mjs','worker.js','style.css'];
+const release='080',cache='triathlon-shell-v080';
+const versioned=['app.js','planner.mjs','coaching.mjs','planner-ui.mjs','training-tools.mjs','storage.mjs','history.mjs','metrics.mjs','restore.mjs','calendar.mjs','calendar-ui.mjs','logistics.mjs','logistics-ui.mjs','recovery.mjs','recovery-ui.mjs','apple-health.mjs','nutrition.mjs','nutrition-ui.mjs','google-calendar.mjs','google-calendar-ui.mjs','worker.js','style.css'];
 const assets=['./','./index.html','./manifest.webmanifest','./sample-wahoo.fit','./sample-form.zip',...versioned.map(p=>'./'+p+'?v='+release)];
 const urls=new Set(assets.map(p=>new URL(p,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(assets.map(a=>new Request(new URL(a,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting())));

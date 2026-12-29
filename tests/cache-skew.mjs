@@ -40,13 +40,13 @@ try{
  assert.ok(stale>0);console.log('REPRODUCED: v0.6 header, selected Calendar, blank calendar panel using stale v0.5 modules');
  for(const file of readdirSync(root)){if(/\.(mjs|js|html|css|webmanifest|fit|zip)$/.test(file))cpSync(join(root,file),join(live,file));}
  const before=stale;await page.reload({waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelector('#todaySummary')?.textContent.includes('1 saved'));
- assert.match(await page.locator('.private').textContent(),/v0\.7/);
+ assert.match(await page.locator('.private').textContent(),/v0\.8/);
  assert.ok(await page.locator('#appBootStatus').isHidden());
  assert.deepEqual(await page.evaluate(()=>({profile:localStorage.getItem('triathlon-profile'),plan:localStorage.getItem('triathlon-plan-v04')})),saved);
  await nav('calendar');assert.ok(await page.locator('#calendar').isVisible());assert.equal(await page.locator('#calGrid .cal-day').count(),7);
  await page.locator('[data-cal-view=month]').click();assert.ok(await page.locator('#calGrid .cal-day').count()>=28);
  await page.locator('[data-cal-view=day]').click();assert.ok(await page.locator('#calAgenda').isVisible());
  assert.equal(stale,before,'Hotfix must not request any unversioned executable modules');
- assert.deepEqual(errors,[]);console.log('PASS: v0.7 prevents stale-script skew, retains workout and plan data, and renders all three calendar views');
+ assert.deepEqual(errors,[]);console.log('PASS: v0.8 prevents stale-script skew, retains workout and plan data, and renders all three calendar views');
  await context.close();
 }finally{await browser?.close();server.kill();rmSync(tmp,{recursive:true,force:true});}

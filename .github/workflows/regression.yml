@@ -23,6 +23,7 @@ jobs:
       - run: node tests/calendar-import.mjs
       - run: node tests/manual-override.mjs
       - run: node tests/nutrition.mjs
+      - run: node tests/google-calendar.mjs
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: node tests/browser.mjs
@@ -64,5 +65,8 @@ jobs:
         env:
           BROWSER_ENGINE: ${{ matrix.engine }}
       - run: node tests/nutrition-browser.mjs
+        env:
+          BROWSER_ENGINE: ${{ matrix.engine }}
+      - run: node tests/google-calendar-browser.mjs
         env:
           BROWSER_ENGINE: ${{ matrix.engine }}
