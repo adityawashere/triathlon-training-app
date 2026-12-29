@@ -1,11 +1,11 @@
-import {renderPersonal,showRoutine,routineText,recoveryCard,lockWorkout} from './logistics-ui.mjs?v=063';
-import {isRecoveryDay} from './logistics.mjs?v=063';
-import {dayAdd,localDay,sports} from './planner.mjs?v=063';
-import {prescribe} from './coaching.mjs?v=063';
-import {assessReadiness} from './recovery.mjs?v=063';
-import {loadPlan,loadProfile,loadRecovery,loadCalendar,saveCalendar,savePlacement} from './storage.mjs?v=063';
-import {readHistory} from './history.mjs?v=063';
-import {ZONE,MIN,DAY,iso,wallTime,localDate,localTime,weekday,monday,timeLabel,timeMinute,emptyCalendar,cleanPreferences,cleanCalendar,parseAvailability,cleanContexts,parseContexts,dateContext,recordPlacement,undoPlacement,busyIntervals,coverageFor,assignmentStatus,conflictFor,candidates,combinedOptions,scheduleRoutine,shortOptions,exactPlacement,editableGroup,weekProposal,applyPlacement,publication,parseReceipts,makeICS} from './calendar.mjs?v=063';
+import {renderPersonal,showRoutine,routineText,recoveryCard,lockWorkout} from './logistics-ui.mjs?v=0631';
+import {isRecoveryDay} from './logistics.mjs?v=0631';
+import {dayAdd,localDay,sports} from './planner.mjs?v=0631';
+import {prescribe} from './coaching.mjs?v=0631';
+import {assessReadiness} from './recovery.mjs?v=0631';
+import {loadPlan,loadProfile,loadRecovery,loadCalendar,saveCalendar,savePlacement} from './storage.mjs?v=0631';
+import {readHistory} from './history.mjs?v=0631';
+import {ZONE,MIN,DAY,iso,wallTime,localDate,localTime,weekday,monday,timeLabel,timeMinute,emptyCalendar,cleanPreferences,cleanCalendar,parseCalendarImport,cleanContexts,parseContexts,contextKey,contextReviewRows,mergeReviewedContexts,dateContext,recordPlacement,undoPlacement,busyIntervals,coverageFor,assignmentStatus,conflictFor,candidates,combinedOptions,scheduleRoutine,shortOptions,exactPlacement,editableGroup,weekProposal,applyPlacement,publication,parseReceipts,makeICS} from './calendar.mjs?v=0631';
 
 const $=id=>document.getElementById(id);
 const el=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;if(cls)n.className=cls;return n;};
@@ -53,7 +53,8 @@ function grid(plan,c,profile){
 function coverageCard(c,start,end,now){
  const q=coverageFor(c,wallTime(start,0),wallTime(dayAdd(end,1),0),now);const node=el('div',undefined,'cal-coverage');node.dataset.coverage=q;node.append(el('strong',labels[q]));
  if(c.snapshot)node.append(el('p','Imported '+new Date(c.snapshot.generatedAt).toLocaleString('en-US',{timeZone:ZONE})+' · selected calendars only.','fine'));
- node.append(el('p',q==='complete'?'Busy/free coverage only. Travel and facility access require separate date context. Check last-minute commitments.':'Review or manually enter commitments before confirming a schedule. Unknown time is not guaranteed free.','fine'));
+ node.append(el('p',q==='complete'?'Busy/free is authoritative for time conflicts. Check saved travel dates and facility access separately; review last-minute commitments.':'Review or manually enter commitments before confirming a schedule. Unknown time is not guaranteed free.','fine'));
+ if(c.snapshot?.contextCoverage&&['complete','partial'].includes(q))node.append(el('p','Event context retrieval: '+c.snapshot.contextCoverage+'. Only approved date contexts apply; review any missing or changed trips.','fine'));
  node.append(action('Availability settings',()=>{$('calendarBusy').open=true;$('calendarBusy').scrollIntoView({block:'start'});}),action('Travel & facilities',()=>{$('calendarContext').open=true;$('calendarContext').scrollIntoView({block:'start'});}));return node;
 }
 function renderToday(plan,c,today,now){
@@ -302,6 +303,14 @@ function manualList(c){
 const contextLabels={travel:'Travel / away from home','morning-preferred':'Prefer mornings (soft preference)','informational':'Reminder only'};
 const facilityLabels={pool:'Pool confirmed',gymBike:'Stationary bike confirmed',treadmill:'Treadmill confirmed',outdoorRun:'Outdoor run route confirmed',strength:'Strength equipment confirmed'};
 let contextEditId=null;
+function syncContextDates(advance=false){
+ const f=$('calContextForm').elements,start=f.start.value;
+ f.end.min=start;f.end.max=start?dayAdd(start,92):'';
+ if(advance&&start&&(!f.end.value||f.end.value<start))f.end.value=start;
+ const message=!start||!f.end.value?'Choose both dates.':f.end.value<start?'End date must be on or after the start date.':f.end.value>f.end.max?'Choose a range of up to 93 calendar days.':'';
+ f.end.setAttribute('aria-invalid',String(!!message));$('calContextDateStatus').textContent=message;
+ return !message;
+}
 function describeContext(r){
  const available=r.kind==='travel'?Object.keys(facilityLabels).filter(k=>r.access[k]).map(k=>facilityLabels[k]):[];
  return contextLabels[r.kind]+' · '+r.start+' to '+r.end+(r.kind==='travel'?' · '+(available.join(', ')||'No training facilities confirmed'):'');
@@ -310,8 +319,8 @@ function renderContexts(c){
  const root=$('calContextList');root.replaceChildren();
  for(const r of c.contexts??[]){
   const card=el('div',undefined,'cal-option');card.append(el('p',describeContext(r)),action('Edit date context',()=>{
-   const f=$('calContextForm').elements;contextEditId=r.id;f.start.value=r.start;f.end.value=r.end;f.kind.value=r.kind;
-   for(const k of Object.keys(facilityLabels))f[k].checked=r.kind==='travel'&&r.access[k];$('calContextAccess').hidden=r.kind!=='travel';$('calContextForm').scrollIntoView({block:'start'});status('Editing saved date context.','calContextStatus');
+   const f=$('calContextForm').elements;contextEditId=r.id;f.start.value=r.start;f.end.value=r.end;f.kind.value=r.kind;syncContextDates();
+   for(const k of Object.keys(facilityLabels))f[k].checked=r.kind==='travel'&&r.access[k];$('calContextAccess').hidden=r.kind!=='travel';$('calContextForm').scrollIntoView({block:'start'});status('Editing saved date context.','calContextFormStatus');
   }),action('Remove date context',()=>{try{if(!confirm('Remove this context only? Workouts and Google events remain unchanged.'))return;const c=loadCalendar();saveCalendar({...c,contexts:(c.contexts??[]).filter(x=>x.id!==r.id)});clearReview();renderCalendar();status('Date context removed.','calContextStatus');}catch(e){status(e.message,'calContextStatus');}}));root.append(card);
  }
  if(!c.contexts?.length)root.append(el('p','No saved date contexts. Travel access is not inferred from busy time.','fine'));
@@ -320,33 +329,70 @@ function contextRequest(){
  const start=monday(selected),end=dayAdd(start,13);
  return 'Review my authorized Google Calendar events for '+start+' to '+end+' in America/New_York, excluding 70.3 Training. Do not create/edit/delete anything. Identify explicit travel periods (not busy/free status alone), soft preferences I confirm, and informational reminders. Do not infer facility access, travel dates or timezones from ambiguous entries; ask me to confirm ambiguity before returning JSON. Never include titles, locations, descriptions, attendees, calendar identifiers or other personal details in the result. Travel access defaults to false unless I confirm facilities, including outdoor route. Keep true busy intervals in the separate availability workflow. Report incomplete coverage to me before generating the context result; do not imply unknown dates are free. Return JSON only once reviewed: '+JSON.stringify({type:'triathlon-calendar-context',version:1,contexts:[{id:'travel-1',kind:'travel',start:'YYYY-MM-DD',end:'YYYY-MM-DD',access:{pool:false,gymBike:false,treadmill:false,outdoorRun:false,strength:false}},{id:'note-1',kind:'informational',start:'YYYY-MM-DD',end:'YYYY-MM-DD'}]})+'. Allowed kinds travel, morning-preferred, informational. Dates inclusive and expressed in New York dates; only include confirmed entries, use [] if none. No external event IDs.';
 }
+// Context review cards do not mutate local data until the surrounding review is approved.
+function reviewContextCards(root,rows,existing){
+ const choices=[];
+ for(const r of contextReviewRows(existing,rows)){
+  const card=el('div',undefined,'cal-option');card.append(el('p',contextLabels[r.kind]+' · '+r.start+' to '+r.end));
+  if(r.alreadySaved){card.append(el('p','Already saved for these dates. Existing facility choices retained. Edit the saved date context if needed.','fine'));root.append(card);continue;}
+  const include=el('input');include.type='checkbox';include.checked=!r.overlap;
+  const check=label(r.overlap?'Include overlapping dates after checking existing context':'Include these dates',include);check.className='cal-check';card.append(check);
+  if(r.overlap)card.append(el('p','Overlaps a saved context. Existing record stays; review its dates first to avoid unintended extra restrictions.','fine'));
+  const access={};
+  if(r.kind==='travel'){
+   card.append(el('p','Confirm only facilities you can use. Unchecked means unavailable.','fine'));
+   for(const [key,title] of Object.entries(facilityLabels)){const cb=el('input');cb.type='checkbox';cb.checked=r.access[key];access[key]=cb;const l=label(title,cb);l.className='cal-check';card.append(l);}
+  }
+  choices.push(()=>include.checked?{id:r.id,kind:r.kind,start:r.start,end:r.end,...(r.kind==='travel'?{access:Object.fromEntries(Object.entries(access).map(([k,v])=>[k,v.checked]))}:{})}:null);
+  root.append(card);
+ }
+ return ()=>choices.map(read=>read()).filter(Boolean);
+}
 function previewContexts(){
- try{const rows=parseContexts($('calContextPaste').value),root=$('calContextReview');root.replaceChildren(el('p',rows.length+' reviewed context(s). No workouts are moved. Confirm facility access before saving.'));
-  for(const r of rows)root.append(el('p',describeContext(r),'fine'));
+ const root=$('calContextReview');
+ try{const rows=parseContexts($('calContextPaste').value),c=loadCalendar(),original=JSON.stringify(c.contexts??[]);root.replaceChildren(el('p',rows.length+' reviewed context(s). No workouts are moved. Confirm facility access before saving.'));
+  const selectedRows=reviewContextCards(root,rows,c.contexts??[]);
   if(rows.length)root.append(action('Save reviewed date contexts',()=>{try{
    if(!confirm('Add reviewed date contexts locally? Existing unrelated contexts, workouts and Google events stay unchanged.'))return;
-   const c=loadCalendar(),merged=[...(c.contexts??[])];
-   for(const r of rows){const sameContent=x=>JSON.stringify({...x,id:''})===JSON.stringify({...r,id:''});if(!merged.some(sameContent))merged.push({...r,id:uid()});}
-   saveCalendar({...c,contexts:merged});$('calContextPaste').value='';root.replaceChildren();clearReview();renderCalendar();status('Date contexts saved. Review the affected week.','calContextStatus');
+   const fresh=loadCalendar();if(JSON.stringify(fresh.contexts??[])!==original)throw Error('Saved contexts changed. Review again before importing.');
+   saveCalendar({...fresh,contexts:mergeReviewedContexts(fresh.contexts??[],selectedRows(),uid)});$('calContextPaste').value='';root.replaceChildren();clearReview();renderCalendar();status('Date contexts saved. Review the affected week.','calContextStatus');
   }catch(e){status(e.message,'calContextStatus');}},'primary'));
   status('Context review ready.','calContextStatus');
- }catch(e){$('calContextReview').replaceChildren();status('Context rejected: '+e.message,'calContextStatus');}
+ }catch(e){root.replaceChildren();status('Context rejected: '+e.message,'calContextStatus');}
 }
-function formatBusyRequest(){
+function formatBusyRequest(combined=false){
  const start=monday(selected),end=dayAdd(start,14);
- return 'Use my connected Google Calendar to retrieve busy intervals for '+start+' through '+dayAdd(end,-1)+' in America/New_York. Query my primary and selected personal/work calendars, excluding the dedicated "70.3 Training" calendar from the availability overlay. If a selected calendar is inaccessible, report partial coverage; do not assume free time. Include only busy intervals (no titles, locations, attendees, descriptions or calendar IDs). Clip and merge intervals to the requested range. Return JSON only in this format: '+JSON.stringify({type:'triathlon-calendar-availability',version:1,start:iso(wallTime(start,0)),end:iso(wallTime(end,0)),generatedAt:'ACTUAL_CURRENT_ISO_TIMESTAMP',coverage:'complete_OR_partial',busy:[{start:'ISO_TIMESTAMP_WITH_OFFSET',end:'ISO_TIMESTAMP_WITH_OFFSET'}]})+'. Replace placeholders with actual values; use [] only when no busy intervals were returned and distinguish partial coverage. Do not create or edit calendar events.';
+ const base={type:combined?'triathlon-calendar-review':'triathlon-calendar-availability',version:1,start:iso(wallTime(start,0)),end:iso(wallTime(end,0)),generatedAt:'ACTUAL_CURRENT_ISO_TIMESTAMP',coverage:'complete_OR_partial',busy:[{start:'ISO_TIMESTAMP_WITH_OFFSET',end:'ISO_TIMESTAMP_WITH_OFFSET'}]};
+ const request='Use my connected Google Calendar to retrieve busy intervals for '+start+' through '+dayAdd(end,-1)+' in America/New_York. Query my primary and selected personal/work calendars, excluding the dedicated "70.3 Training" calendar and informational holiday/sports subscriptions. Authoritative time conflicts are Google Calendar Free/Busy only: preserve all Busy intervals even for multi-day travel; Free events must not block time. Clip and merge returned busy intervals to the requested range. If a selected calendar is inaccessible, report partial coverage; do not assume free time. ';
+ const context=combined?'Also read authorized events over the same range, including Free/all-day entries, and classify explicitly indicated travel/away-from-home periods, visitor periods (morning-preferred only if supported by my stated preferences), and informational reminders. Do not infer travel from Busy status, or infer facilities, permissions, timezones or dates from ambiguous events. Omit uncertain classifications and mark contextCoverage partial if event access or interpretation is incomplete. For all-day events, treat the Google exclusive end date as exclusive; convert to inclusive New York calendar dates for contexts, clipping to the requested range. For timed travel periods use New York dates intersected by the period, excluding an exact midnight end. Combine exact duplicate kind/date ranges. No facility access fields; I confirm those in the app. Use contextCoverage complete only if event retrieval and interpretation are complete. ': '';
+ return request+context+'Return JSON only, in a fenced JSON code block for reliable copying, with no titles, locations, attendees, descriptions, event/calendar IDs or other personal details. Format: '+JSON.stringify(combined?{...base,contextCoverage:'complete_OR_partial',contexts:[{kind:'travel',start:'YYYY-MM-DD',end:'YYYY-MM-DD'}]}:base)+'. Allowed context kinds: travel, morning-preferred, informational. Replace placeholders with actual values. Use empty arrays only when no matching results were returned and distinguish partial coverage. Do not create, edit or delete any calendar events.';
 }
 async function copyOrShow(value,target,id){
  try{await navigator.clipboard.writeText(value);status('Copied. Paste into ChatGPT or Files as appropriate.',id);}
  catch{const ta=el('textarea');ta.value=value;ta.readOnly=true;ta.rows=5;target.append(ta);status('Copy this text manually.',id);}
 }
 function availabilityPreview(text){
- try{const s=parseAvailability(text),root=$('calImportReview');root.replaceChildren(el('div','Review: '+localDate(s.start)+' – '+localDate(Date.parse(s.end)-1)+' · '+s.coverage+' coverage · '+s.busy.length+' merged busy blocks. Prior imported availability will be replaced; private manual blocks stay.','cal-review'));
+ const root=$('calImportReview');
+ try{const {snapshot:s,contexts,combined}=parseCalendarImport(text),c=loadCalendar(),original=JSON.stringify([c.snapshot,c.contexts??[]]);
+  root.replaceChildren(el('div','Review: '+localDate(s.start)+' – '+localDate(Date.parse(s.end)-1)+' · '+s.coverage+' coverage · '+s.busy.length+' merged busy blocks. Prior imported availability will be replaced; private manual blocks stay.','cal-review'));
   status('Availability reviewed. Check the intervals below, then import to save.','calImportStatus');
-  const d=el('details');d.open=true;d.append(el('summary','Review busy intervals'));for(const b of s.busy.slice(0,30))d.append(el('p',localDate(b.start)+' '+localTime(b.start)+' – '+localDate(b.end)+' '+localTime(b.end),'fine'));if(s.busy.length>30)d.append(el('p','First 30 shown.','fine'));root.append(d,action('Import reviewed availability',()=>{try{
-   if(!confirm('Save reviewed busy blocks locally and replace the previous imported snapshot?'))return;const c=loadCalendar();saveCalendar({...c,snapshot:s});root.replaceChildren();$('calBusyPaste').value='';clearReview();status('Availability imported. Review coverage and conflicts.','calImportStatus');renderCalendar();
-  }catch(e){status(e.message,'calImportStatus');}},'primary'));
- }catch(e){$('calImportReview').replaceChildren();status('Import rejected: '+e.message,'calImportStatus');}
+  const d=el('details');d.open=true;d.append(el('summary','Review busy intervals'));for(const b of s.busy.slice(0,30))d.append(el('p',localDate(b.start)+' '+localTime(b.start)+' – '+localDate(b.end)+' '+localTime(b.end),'fine'));if(s.busy.length>30)d.append(el('p','First 30 shown.','fine'));root.append(d);
+  let readRows=()=>[];
+  if(combined){
+   root.append(el('h3','Review detected travel & reminders'),el('p','Context retrieval: '+s.contextCoverage+'. Busy blocks apply independently. Confirm trip dates and facilities here; prior saved contexts are retained.','fine'));
+   if(s.contextCoverage==='partial')root.append(el('p','Some event context could not be confirmed. Check for missing travel or changes before scheduling.','error'));
+   if(!contexts.length)root.append(el('p','No definite date contexts returned. This does not prove you are at home.','fine'));
+   readRows=reviewContextCards(root,contexts,c.contexts??[]);
+  }
+  root.append(action(combined?'Import reviewed availability & contexts':'Import reviewed availability',()=>{try{
+   if(!confirm('Save reviewed busy blocks'+(combined?' and included date contexts':'')+' locally and replace the previous imported snapshot? Workouts and Google events stay unchanged.'))return;
+   const fresh=loadCalendar();
+   if(JSON.stringify([fresh.snapshot,fresh.contexts??[]])!==original)throw Error('Saved calendar information changed. Review again before importing.');
+   if(fresh.snapshot&&Date.parse(s.generatedAt)<Date.parse(fresh.snapshot.generatedAt))throw Error('This snapshot is older than saved availability. Retrieve current calendar data.');
+   const next=combined?{...fresh,snapshot:s,contexts:mergeReviewedContexts(fresh.contexts??[],readRows(),uid)}:{...fresh,snapshot:s};
+   saveCalendar(next);root.replaceChildren();$('calBusyPaste').value='';clearReview();status(combined?'Availability imported with reviewed contexts. Review coverage and conflicts.':'Availability imported. Review coverage and conflicts.','calImportStatus');renderCalendar();
+  }catch(e){status(e.message,'calImportStatus');}},'primary'),action('Dismiss calendar import',()=>{root.replaceChildren();status('Review dismissed. Nothing saved.','calImportStatus');}));
+ }catch(e){root.replaceChildren();status('Import rejected: '+e.message,'calImportStatus');}
 }
 function publishRequest(payload){
  return 'Review the following proposed training events for my dedicated Google Calendar "70.3 Training" ONLY. Do not create, edit, or delete any event until you display the concrete proposed changes and I explicitly approve. Re-check busy availability on the relevant calendars excluding dedicated training events; disclose inaccessible calendars. On the target calendar, search by exact workout marker across both old and new times and read any prior event ID; if duplicate or unclear, stop. Update a verified existing matching event by ID only; never create a second copy of a matching workout. No guests, no Google Meet, private visibility. Do not touch unrelated events or delete anything. After approved changes, read back each event and provide a JSON receipt with type "triathlon-calendar-receipt", version 1, calendar "70.3 Training", items [{id,marker,eventId,start,end,fingerprint,verifiedAt,status:"verified"}]; exact id/marker/fingerprint must match request, return only events actually verified. Convert returned start/end to UTC ISO strings. Do not claim success for failed writes. Payload:\n'+JSON.stringify(payload,null,2);
@@ -405,16 +451,19 @@ export function initCalendar(reload,open){
   const next=undoPlacement(latest.plan,latest.calendar,latest.context);savePlacement(next.plan,next.calendar);clearReview();status('Last local schedule approval undone. Review conflicts and external events separately.');await refresh();renderCalendar();
  }catch(e){status(e.message);}};
  const contextForm=$('calContextForm'),cf=contextForm.elements;
- const resetContext=()=>{contextEditId=null;contextForm.reset();cf.start.value=selected;cf.end.value=selected;$('calContextAccess').hidden=false;};
+ const resetContext=()=>{contextEditId=null;contextForm.reset();cf.start.value=selected;cf.end.value=selected;syncContextDates();$('calContextAccess').hidden=false;};
  $('calendarContext').ontoggle=()=>{if($('calendarContext').open&&!cf.start.value)resetContext();};
+ cf.start.oninput=cf.start.onchange=()=>syncContextDates(true);cf.end.oninput=cf.end.onchange=()=>syncContextDates();
  cf.kind.onchange=()=>{$('calContextAccess').hidden=cf.kind.value!=='travel';};
- $('calContextCancel').onclick=()=>{resetContext();status('Context draft cleared.','calContextStatus');};
+ $('calContextCancel').onclick=()=>{resetContext();status('Context draft cleared.','calContextFormStatus');};
  contextForm.onsubmit=e=>{e.preventDefault();try{
+  if(!syncContextDates())throw Error('Check the date range above.');
   const c=loadCalendar(),r={id:contextEditId??uid(),kind:cf.kind.value,start:cf.start.value,end:cf.end.value,access:Object.fromEntries(Object.keys(facilityLabels).map(k=>[k,cf[k].checked]))};
+  if((c.contexts??[]).some(x=>x.id!==r.id&&contextKey(x)===contextKey(r)))throw Error('These dates already have this context type. Edit the existing saved context instead.');
   const contexts=cleanContexts([...(c.contexts??[]).filter(x=>x.id!==r.id),r]);
   if(!confirm('Save date context? Existing workouts stay in the plan until you approve schedule changes.'))return;
-  saveCalendar({...c,contexts});clearReview();resetContext();renderCalendar();status('Date context saved. Review the week for conflicts.','calContextStatus');
- }catch(e){status(e.message,'calContextStatus');}};
+  saveCalendar({...c,contexts});clearReview();resetContext();renderCalendar();status('Date context saved. Review the week for conflicts.','calContextStatus');status('Date context saved.','calContextFormStatus');
+ }catch(e){status(e.message,'calContextFormStatus');}};
  $('calCopyContext').onclick=()=>copyOrShow(contextRequest(),$('calContextReview'),'calContextStatus');
  $('calContextPreview').onclick=previewContexts;$('calContextPaste').oninput=()=>{$('calContextReview').replaceChildren();status('Ready to review date contexts.','calContextStatus');};
  $('calWeekAgenda').onclick=()=>{weekAgenda=!weekAgenda;renderCalendar();};$('calSuggestWeek').onclick=reviewWeek;$('personalMode').onchange=()=>{clearReview();$('calSuggestWeek').textContent=$('personalMode').value==='validate'?'Validate week':'Review proposed week';};
@@ -428,6 +477,7 @@ export function initCalendar(reload,open){
   const p=cleanPreferences({confirmed:true,windows,facilities,buffers,brickTransition:Number(f.transition.value),minSpacing:Number(f.spacing.value)});
   const c=loadCalendar();saveCalendar({...c,preferences:p});status('Training preferences saved. Existing placements will be checked for conflicts.','calPrefsStatus');clearReview();renderCalendar({refreshForm:true});
  }catch(err){status(err.message,'calPrefsStatus');}};
+ $('calCopyCombined').onclick=()=>copyOrShow(formatBusyRequest(true),$('calImportReview'),'calImportStatus');
  $('calCopyBusy').onclick=()=>copyOrShow(formatBusyRequest(),$('calImportReview'),'calImportStatus');
  $('calBusyFileButton').onclick=()=>$('calBusyFile').click();$('calBusyFile').onchange=async()=>{const f=$('calBusyFile').files[0];$('calBusyFile').value='';if(!f)return;try{if(f.size>1_000_000)throw Error('File too large.');availabilityPreview(await f.text());}catch(e){status(e.message,'calImportStatus');}};
  $('calBusyPreview').onclick=()=>availabilityPreview($('calBusyPaste').value);$('calBusyPaste').oninput=()=>{$('calImportReview').replaceChildren();status('Ready to review pasted availability.','calImportStatus');};

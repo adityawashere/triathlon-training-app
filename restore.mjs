@@ -1,8 +1,8 @@
-import {cleanCalendar} from './calendar.mjs?v=063';
-import {cleanRecovery} from './recovery.mjs?v=063';
-import {identity} from './history.mjs?v=063';
-import {phases,workoutKinds,localDay,planAnchor,sessionWeek} from './planner.mjs?v=063';
-import {cleanProfile,cleanFeedback,linkedIdentity} from './training-tools.mjs?v=063';
+import {cleanCalendar} from './calendar.mjs?v=0631';
+import {cleanRecovery} from './recovery.mjs?v=0631';
+import {identity} from './history.mjs?v=0631';
+import {phases,workoutKinds,localDay,planAnchor,sessionWeek} from './planner.mjs?v=0631';
+import {cleanProfile,cleanFeedback,linkedIdentity} from './training-tools.mjs?v=0631';
 export function backupRows(text){
  const b=JSON.parse(text); if(![1,2,3,4].includes(b?.version)||!Array.isArray(b.workouts)||b.workouts.length>50000)throw Error('Unsupported backup.');
  const fields=['distM','moving','elapsed','avgPower','maxPower','normalizedPower','avgCadence','avgSpeed','elevation','heartRate','poolLengthM','activeSwim','idleSwim','strokes','activeCount','idleCount','records','lengths','laps'];
