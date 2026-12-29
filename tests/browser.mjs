@@ -93,15 +93,15 @@ try{
   await reg.update();
   if(navigator.serviceWorker.controller===old)await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('New worker did not take control')),15000))]);
  });
- await page.waitForFunction(async()=>{const keys=await caches.keys();return navigator.serviceWorker.controller?.state==='activated'&&keys.includes('triathlon-shell-v0632')&&keys.filter(k=>k.startsWith('triathlon-shell-')).length===1;});
+ await page.waitForFunction(async()=>{const keys=await caches.keys();return navigator.serviceWorker.controller?.state==='activated'&&keys.includes('triathlon-shell-v070')&&keys.filter(k=>k.startsWith('triathlon-shell-')).length===1;});
  console.log('Worker updated; cached index and script versions:',await page.evaluate(async()=>{
-  const c=await caches.open('triathlon-shell-v0632');
-  return {index:(await (await c.match('./')).text()).includes('id="extendPlan"'),planner:(await (await c.match('./planner-ui.mjs?v=0632')).text()).includes('extendPlan')};
+  const c=await caches.open('triathlon-shell-v070');
+  return {index:(await (await c.match('./')).text()).includes('id="extendPlan"'),planner:(await (await c.match('./planner-ui.mjs?v=070')).text()).includes('extendPlan')};
  }));
  await page.reload({waitUntil:'networkidle'});await waitText(page,'todaySummary','3 saved');
  assert.deepEqual(await plan(page),originalPlan);assert.deepEqual(await profile(page),originalProfile);assert.deepEqual(await recovery(page),originalRecovery);
  assert.ok(!(await cached(page)).includes(oldCache));
- assert.equal(await page.locator('html').getAttribute('data-release'),'0632');
+ assert.equal(await page.locator('html').getAttribute('data-release'),'070');
  assert.ok(await page.locator('#appBootStatus').isHidden());
  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
  await nav(page,'settings');
@@ -361,7 +361,7 @@ try{
  const downloadPromise=page.waitForEvent('download');await page.locator('#backup').click();const download=await downloadPromise;
  const backupPath=join(temp,'synthetic-export.json');await download.saveAs(backupPath);
  const backup=JSON.parse(readFileSync(backupPath,'utf8'));
- assert.equal(backup.version,4);assert.equal(backup.appearance,'light');assert.deepEqual(backup.calendar,savedCalendar);assert.deepEqual(backup.recovery,savedRecovery);assert.equal(backup.workouts.length,3);assert.deepEqual(backup.plan,offlinePlan);assert.deepEqual(backup.profile,editedProfile);
+ assert.equal(backup.version,5);assert.equal(backup.appearance,'light');assert.deepEqual(backup.calendar,savedCalendar);assert.deepEqual(backup.recovery,savedRecovery);assert.equal(backup.workouts.length,3);assert.deepEqual(backup.plan,offlinePlan);assert.deepEqual(backup.profile,editedProfile);
  console.log('PASS: offline reload, extension and full backup');
 
  // Restore into an independent empty browser profile; duplicates do not multiply.

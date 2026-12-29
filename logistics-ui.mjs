@@ -1,7 +1,7 @@
-import {personalDefaults,cleanLogistics,isRecoveryDay,dayRules,retrieveForecast} from './logistics.mjs?v=0632';
-import {loadCalendar,saveCalendar,loadPlan} from './storage.mjs?v=0632';
-import {localTime,localDate,timeLabel,timeMinute,monday} from './calendar.mjs?v=0632';
-import {dayAdd} from './planner.mjs?v=0632';
+import {personalDefaults,cleanLogistics,isRecoveryDay,dayRules,retrieveForecast} from './logistics.mjs?v=070';
+import {loadCalendar,saveCalendar,loadPlan} from './storage.mjs?v=070';
+import {localTime,localDate,timeLabel,timeMinute,monday} from './calendar.mjs?v=070';
+import {dayAdd} from './planner.mjs?v=070';
 const $=id=>document.getElementById(id);
 const el=(tag,t,cls)=>{const e=document.createElement(tag);if(t!==undefined)e.textContent=t;if(cls)e.className=cls;return e;};
 const btn=(t,f,cls)=>{const e=el('button',t,cls);e.type='button';e.onclick=f;return e;};

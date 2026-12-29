@@ -1,10 +1,11 @@
-import {cleanCalendar} from './calendar.mjs?v=0632';
-import {cleanRecovery} from './recovery.mjs?v=0632';
-import {identity} from './history.mjs?v=0632';
-import {phases,workoutKinds,localDay,planAnchor,sessionWeek} from './planner.mjs?v=0632';
-import {cleanProfile,cleanFeedback,linkedIdentity} from './training-tools.mjs?v=0632';
+import {cleanCalendar} from './calendar.mjs?v=070';
+import {cleanRecovery} from './recovery.mjs?v=070';
+import {identity} from './history.mjs?v=070';
+import {phases,workoutKinds,localDay,planAnchor,sessionWeek} from './planner.mjs?v=070';
+import {cleanProfile,cleanFeedback,linkedIdentity} from './training-tools.mjs?v=070';
+import {cleanNutrition} from './nutrition.mjs?v=070';
 export function backupRows(text){
- const b=JSON.parse(text); if(![1,2,3,4].includes(b?.version)||!Array.isArray(b.workouts)||b.workouts.length>50000)throw Error('Unsupported backup.');
+ const b=JSON.parse(text); if(![1,2,3,4,5].includes(b?.version)||!Array.isArray(b.workouts)||b.workouts.length>50000)throw Error('Unsupported backup.');
  const fields=['distM','moving','elapsed','avgPower','maxPower','normalizedPower','avgCadence','avgSpeed','elevation','heartRate','poolLengthM','activeSwim','idleSwim','strokes','activeCount','idleCount','records','lengths','laps'];
  return b.workouts.map(r=>{if(!r||typeof r.name!=='string'||!identity(r.activity))throw Error('Invalid workout in backup. Nothing restored.');const a=r.activity;const activity={sport:a.sport,date:new Date(a.date).toISOString()};for(const k of fields)if(typeof a[k]==='number'&&Number.isFinite(a[k])&&a[k]>=0)activity[k]=a[k];for(const k of ['powerFromSamples','cadenceFromSamples'])activity[k]=a[k]===true; if(['yd','m'].includes(a.poolUnit))activity.poolUnit=a.poolUnit;return {name:r.name.slice(0,512),activity};});
 }
@@ -27,7 +28,7 @@ export function fullBackup(text){
  }
  ids.add(x.id);return {id:x.id,date:x.date,sport:x.sport,minutes:x.minutes,status:x.status,notes:x.notes,...ratings,...(x.matchedWorkoutId?{matchedWorkoutId:x.matchedWorkoutId}:{}),...(x.brick===true?{brick:true}:{}),...(x.kind?{kind:x.kind}:{}),...(x.phase?{phase:x.phase}:{}),...(x.priority?{priority:x.priority}:{}),...(x.recovery===true?{recovery:true}:{})};});
  if(b.appearance!==undefined&&!['light','dark'].includes(b.appearance))throw Error('Invalid appearance preference.');
- return {workouts,profile,plan:clean,...(b.appearance?{appearance:b.appearance}:{}),...(b.version>=3?{recovery:cleanRecovery(b.recovery)}:{}),...(b.version===4?{calendar:cleanCalendar(b.calendar)}:{})};
+ return {workouts,profile,plan:clean,...(b.appearance?{appearance:b.appearance}:{}),...(b.version>=3?{recovery:cleanRecovery(b.recovery)}:{}),...(b.version>=4?{calendar:cleanCalendar(b.calendar)}:{}),...(b.version===5?{nutrition:cleanNutrition(b.nutrition)}:{})};
 }
 
 

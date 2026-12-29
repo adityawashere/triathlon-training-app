@@ -1,3 +1,11 @@
+# v0.7 — Nutrition and lifestyle foundation (development; production unchanged)
+
+- Authorized next milestone following accepted v0.6.3.2; branch nutrition-v0.7 from `afdae7648ed2cd6e1a9d72f72bff0188f1b20402`. No merge or deployment without separate authorization.
+- Local dated body-weight history, training-date carbohydrate/protein guidance and per-session fueling feedback; no calorie ceiling or claimed precise energy expenditure. Missing data stays unknown. Daily guidance also appears on Today. Sources and limitations in [nutrition guide](NUTRITION_GUIDE.md).
+- User-provided recipe links and ingredients, servings/prep/cook, dietary suitability confirmation, optional entered per-serving macros, weekly meals and batch/leftover tracking; dinner suggestions require review, fill gaps only. Existing meals are never automatically overwritten; daily guidance follows plan revisions.
+- Conservative unit merging, recipe-serving scaling, pantry/purchased flags, manual-review ingredients and copyable remaining grocery list. No NYT scraping, no account credentials or subscription. No new paid dependencies. Data remains local; v5 backup adds validated nutrition data while v1–v4 readable and preserve newer absent fields. Existing storage keys remain unchanged.
+- Local regression and new nutrition unit tests pass. GitHub Actions Chromium and WebKit validation, same-origin v0.6.3.2 upgrade, mobile controls, offline and fresh restore pending. See [iPhone checklist](IPHONE_ACCEPTANCE_v07.md). No expense ($0). No later-version work.
+
 # Current release — v0.6.3.2 deployed and accepted
 
 - Owner authorized production deployment. [PR #11](https://github.com/adityawashere/triathlon-training-app/pull/11) merged validated head `5b559c0e7488fa419a02f0fd6cbbdb1a0634face` into main at `7bd47006250d8ee2f5cd4a8048fb947bec566600`.

@@ -31,7 +31,7 @@ try{
  const old=await state(page);assert.deepEqual(old,{plan,calendar});
  for(const file of readdirSync(root))if(/\.(mjs|js|html|css|webmanifest|fit|zip)$/.test(file))cpSync(join(root,file),join(temp,file));
  await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration(),prior=navigator.serviceWorker.controller;const changed=new Promise(r=>navigator.serviceWorker.addEventListener('controllerchange',r,{once:true}));await reg.update();if(navigator.serviceWorker.controller===prior)await Promise.race([changed,new Promise((_,reject)=>setTimeout(()=>reject(Error('Update activation failed')),15000))]);});
- await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.release==='0632'&&document.querySelector('#todaySummary')?.textContent.includes('0 saved'));assert.deepEqual(await state(page),old);
+ await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.release==='070'&&document.querySelector('#todaySummary')?.textContent.includes('0 saved'));assert.deepEqual(await state(page),old);
  await page.locator('nav [data-tab=calendar]').click();await page.locator('#calDate').fill(tue);
  const card=()=>page.locator('#calAgenda [data-session="'+swim.id+'"]');
  await card().getByRole('button',{name:'Edit schedule'}).click();
