@@ -47,6 +47,6 @@ try{
  await page.locator('[data-cal-view=month]').click();assert.ok(await page.locator('#calGrid .cal-day').count()>=28);
  await page.locator('[data-cal-view=day]').click();assert.ok(await page.locator('#calAgenda').isVisible());
  assert.equal(stale,before,'Hotfix must not request any unversioned executable modules');
- assert.deepEqual(errors,[]);console.log('PASS: v0.6.3.1 prevents stale-script skew, retains workout and plan data, and renders all three calendar views');
+ assert.deepEqual(errors,[]);console.log('PASS: v0.6.3.2 prevents stale-script skew, retains workout and plan data, and renders all three calendar views');
  await context.close();
 }finally{await browser?.close();server.kill();rmSync(tmp,{recursive:true,force:true});}

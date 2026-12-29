@@ -1,3 +1,12 @@
+# v0.6.3.2 — Manual scheduling overrides (development; deployment not authorized)
+
+- Authorized development following accepted v0.6.3.1; branch manual-overrides-v0.6.3.2 from ae8cdba01476b8d769400f30ee7daacb86816fba. Main remains accepted v0.6.3.1.
+- Manual exact-date/time editor offers a deliberately enabled, per-workout or pre-existing linked-group override with location selection, user confirmation of actual facility access and hours, specific constraint warnings, review and separate approval. Automatic suggestions retain their original strict constraints. Travel contexts, busy intervals, defaults, workout IDs and Google Calendar are unchanged by the override.
+- Scoped exceptions include actual travel facility availability, saved gym/training hours, weekday deadline and fallback windows, imported busy time and protected recovery day. Overlap of workout routines, minimum spacing, excessive volume, demanding-workout proximity, locks, past/race dates, readiness-rest or demanding-workout readiness guard, duration increases and unsafe outdoor forecasts are not bypassed. Calendar edits retain same-week and three-day move limits; linked sessions stay together. Busy-overlapping manual overrides remain blocked from calendar export until external availability is separately resolved. No direct Google Calendar writes.
+- Manual overrides persist in existing calendar assignment records and v4 backup/undo; repair/optimize do not move them, changed conflicts remain flagged. Remove override protection keeps current time and restores default rules; approval/undo and local storage rollback preserved.
+- Local Node regression suite plus manual-override tests passed (synthetic fixtures). GitHub Actions Chromium/WebKit full browser, historical upgrade, cache/offline and dedicated manual override upgrade tests are required before release approval. Physical iPhone acceptance follows later authorized deployment.
+- No new paid service, no expense, no production deploy, no later-version work. See [acceptance checklist](IPHONE_ACCEPTANCE_v0632.md).
+
 # Current release — v0.6.3.1 deployed and accepted
 
 - Owner authorized production deployment. [PR #10](https://github.com/adityawashere/triathlon-training-app/pull/10) merged the validated head `0bd76c70fa23254959f9b0882134d8003c6f394e` into main at `5bacc63c6522f989ed1a0de45d2d3b6b07ea0fa3`.

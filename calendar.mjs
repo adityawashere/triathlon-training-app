@@ -1,9 +1,9 @@
 // Local, deterministic calendar/scheduling engine. No calendar titles or IDs
 // from outside the dedicated training calendar are needed.
-import {dayAdd,localDay,sessionWeek,sports} from './planner.mjs?v=0631';
-import {isDate,movePlan} from './training-tools.mjs?v=0631';
-import {cleanLogistics,cleanMode,isRecoveryDay,dayRules,modesFor,personalRoutine,weatherFor} from './logistics.mjs?v=0631';
-import {prescribe} from './coaching.mjs?v=0631';
+import {dayAdd,localDay,sessionWeek,sports} from './planner.mjs?v=0632';
+import {isDate,movePlan} from './training-tools.mjs?v=0632';
+import {cleanLogistics,cleanMode,isRecoveryDay,dayRules,modesFor,personalRoutine,weatherFor} from './logistics.mjs?v=0632';
+import {prescribe} from './coaching.mjs?v=0632';
 export const ZONE='America/New_York';
 export const DAY=86400000,MIN=60000;
 const HOUR=60*MIN;
@@ -95,10 +95,15 @@ function checkSnapshotTime(s,now){if(Date.parse(s.generatedAt)>now+5*MIN)throw E
 export function parseAvailability(text,now=Date.now()){
  return checkSnapshotTime(cleanSnapshot(parseCalendarJSON(text)),now);
 }
+function cleanOverride(x){
+ if(!obj(x)||x.version!==1||x.facilitiesConfirmed!==true||!Array.isArray(x.warnings)||x.warnings.length>48||x.warnings.some(w=>!str(w,600))||new Set(x.warnings).size!==x.warnings.length)throw Error('Invalid manual schedule override.');
+ return {version:1,facilitiesConfirmed:true,warnings:x.warnings};
+}
 function cleanAssignment(a){
  if(!obj(a)||!validID(a.id)||!isDate(a.date)||!int(a.minutes,5,300)||!validTimestamp(a.start)||localDate(Date.parse(a.start))!==a.date||Date.parse(a.start)%MIN!==0)throw Error('Invalid scheduled workout.');
+ if(a.manualOverride!==undefined&&(a.location===undefined||a.routine===undefined))throw Error('Manual override requires a workout location and routine.');
  const end=Date.parse(a.start)+a.minutes*MIN;if(localDate(end-1)!==a.date)throw Error('Workout must end on its scheduled date.');
- return {id:a.id,date:a.date,start:iso(Date.parse(a.start)),minutes:a.minutes,...(a.location!==undefined||a.routine!==undefined?cleanMode(a):{})};
+ return {id:a.id,date:a.date,start:iso(Date.parse(a.start)),minutes:a.minutes,...(a.location!==undefined||a.routine!==undefined?cleanMode(a):{}),...(a.manualOverride!==undefined?{manualOverride:cleanOverride(a.manualOverride)}:{})};
 }
 function cleanReceipt(r){
  if(!obj(r)||!validID(r.id)||!str(r.eventId,512)||!str(r.fingerprint,12000)||!validTimestamp(r.start)||!validTimestamp(r.end)||Date.parse(r.end)<=Date.parse(r.start)||!validTimestamp(r.verifiedAt))throw Error('Invalid Google Calendar receipt.');
@@ -244,6 +249,8 @@ function linkedGroup(plan,s){
 }
 const personalOn=c=>!!c.logistics?.enabled;
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const stripOverride=({manualOverride,...a})=>a;
+const overrideGroup=(c,group)=>group.some(s=>c.assignments.some(a=>a.id===s.id&&a.manualOverride));
 function groupFor(plan,c,s,combine=false){
  const linked=linkedGroup(plan,s);
  if(linked.length>1||!personalOn(c))return linked;
@@ -264,8 +271,9 @@ function routineFor(plan,c,s,now){
  const a=c.assignments.find(x=>x.id===s.id);if(!a?.location)return null;
  let g;try{g=groupFor(plan,c,s);}catch{return null;}
  const slots=g.map(x=>c.assignments.find(a=>a.id===x.id));
- if(slots.some((a,i)=>!a||!a.location||facilityConflict(c,g[i],a.date,a.location)||a.date!==g[0].date||a.minutes!==g[i].minutes||!same(a.routine,g.map(x=>x.id))))return null;
- try{const r=personalRoutine(c.logistics,g,a.date,Date.parse(slots[0].start),slots.map(x=>x.location),wallTime,now,c.preferences.brickTransition,dateContext(c,a.date));return r&&same(r.slots,slots)?r:null;}catch{return null;}
+ const manual=slots.every(x=>x?.manualOverride);
+ if(slots.some((a,i)=>!a||!a.location||(!manual&&facilityConflict(c,g[i],a.date,a.location))||a.date!==g[0].date||a.minutes!==g[i].minutes||!same(a.routine,g.map(x=>x.id))))return null;
+ try{const r=personalRoutine(c.logistics,g,a.date,Date.parse(slots[0].start),slots.map(x=>x.location),wallTime,now,c.preferences.brickTransition,dateContext(c,a.date),manual);return r&&same(r.slots,slots.map(stripOverride))?r:null;}catch{return null;}
 }
 export const scheduleRoutine=routineFor;
 const preferredDays=s=>{
@@ -304,7 +312,7 @@ function assignedGroups(plan,c,exclude,now=Date.now()){
 }
 function validateCandidate(plan,c,group,slots,context,prepared,routine=null){
  const date=slots[0].date,today=context.today??localDay(),now=context.now??Date.now(),p=c.preferences;
- if(group.some(s=>s.status!=='planned')||(!p.confirmed&&!personalOn(c))||date<today||date<group[0].id.slice(0,10)||context.race&&date>=context.race)return null;
+ if(overrideGroup(c,group)||group.some(s=>s.status!=='planned')||(!p.confirmed&&!personalOn(c))||date<today||date<group[0].id.slice(0,10)||context.race&&date>=context.race)return null;
  const personal=personalOn(c);
  const travel=dateContext(c,date);
  if(group.some((s,i)=>facilityConflict(c,s,date,slots[i].location)))return null;
@@ -367,7 +375,7 @@ function validateCandidate(plan,c,group,slots,context,prepared,routine=null){
  return {date,slots,reserve:reserve.map(iso),coverage,warnings,score,ids:group.map(s=>s.id),...(routine?{routine}: {})};
 }
 function personalCandidates(plan,c,s,context,combine=false,exact=null){
- const group=groupFor(plan,c,s,combine);if(group.some(x=>x.status!=='planned'))return [];
+ const group=groupFor(plan,c,s,combine);if(group.some(x=>x.status!=='planned')||overrideGroup(c,group))return [];
  const l=c.logistics,p=c.preferences,base=group[0].date,week=monday(base),now=context.now??Date.now(),out=[],memo=new Map();
  const wall=(d,m)=>{const k=d+':'+m;if(!memo.has(k))memo.set(k,wallTime(d,m));return memo.get(k);};
  const prepared={busy:busyIntervals(c),others:assignedGroups(plan,c,new Set(group.map(x=>x.id)),now)};
@@ -396,7 +404,7 @@ export function combinedOptions(plan,c,id,context={}){
 export function candidates(plan,c,id,context={},limit=6){
  const s=plan.find(x=>x.id===id);if(!s||s.status!=='planned'||(!c.preferences.confirmed&&!personalOn(c)))return [];
  if(personalOn(c)){let out;try{out=personalCandidates(plan,c,s,context);}catch{return [];}if(limit===1)return out.slice(0,1);const seen=new Set(),first=out.filter(o=>{const key=o.date+'|'+o.slots.map(a=>a.location).join('|');if(seen.has(key))return false;seen.add(key);return true;});return [...first,...out.filter(x=>!first.includes(x))].slice(0,limit);}
- let group;try{group=linkedGroup(plan,s);}catch{return [];}if(group.some(x=>x.status!=='planned'))return [];
+ let group;try{group=linkedGroup(plan,s);}catch{return [];}if(group.some(x=>x.status!=='planned')||overrideGroup(c,group))return [];
  const base=group[0].date,week=monday(base),p=c.preferences,out=[],prepared={busy:busyIntervals(c),others:assignedGroups(plan,c,new Set(group.map(s=>s.id)))};
  for(let offset=-3;offset<=3;offset++){
   const date=dayAdd(base,offset);if(date<week||date>dayAdd(week,6)||date<(context.today??localDay()))continue;
@@ -420,13 +428,102 @@ function editedGroup(group,edit){
  if(minutes!==group[0].minutes&&group.length!==1)throw Error('Edit linked workout durations in Training first.');
  return minutes===group[0].minutes?group:group.map(x=>({...x,minutes}));
 }
+// Deliberate user-selected placement only. No automatic candidate calls this path.
+export const manualModes=s=>s.sport==='cycling'?['home','gym']:modesFor(s);
+function manualAssessment(plan,c,group,proposed,date,start,modes,context={},saved=false){
+ const blockers=[],exceptions=[],p=c.preferences,now=context.now??Date.now(),today=context.today??localDay(),travel=dateContext(c,date);
+ const add=(condition,message)=>{if(condition)exceptions.push(message);};
+ const block=(condition,message)=>{if(condition)blockers.push(message);};
+ const ids=new Set(group.map(g=>g.id));
+ if(!saved){
+  block(group.some(g=>g.status!=='planned'),'Only planned workouts can be moved.');
+  block(locked(c,group,date),'Unlock this workout or date before editing.');
+  block(date<today||date<group[0].id.slice(0,10)||context.race&&date>=context.race,'Choose a future training date before race day.');
+  block(monday(date)!==monday(group[0].date)||Math.abs(Date.parse(date)-Date.parse(group[0].date))>3*DAY,'Choose a date within three days and the same calendar week.');
+  block(group.length>1&&!group.some(g=>g.brick)&&date!==group[0].date,'Shared gym sessions must stay on the same date; review separately first.');
+ }
+ block(modes.length!==group.length||modes.some((m,i)=>!manualModes(group[i]).includes(m)),'Choose a valid workout location.');
+ if(blockers.length)return {blockers,exceptions};
+ let routine=null;
+ if(personalOn(c)){
+  try{routine=personalRoutine(c.logistics,proposed,date,start,modes,wallTime,now,p.brickTransition,travel,true);}catch(e){blockers.push(e.message);}
+  if(!routine){blockers.push('Workout routine is infeasible (linked locations or unsafe outdoor forecast). Choose a safe compatible location.');return {blockers,exceptions};}
+  exceptions.push(...routine.exceptions);
+  add(isRecoveryDay(c.logistics,date),'Protected recovery day. Training here reduces planned recovery.');
+ }
+ const slots=routine?.slots??slotFor(proposed,date,start,p).map((a,i)=>({...a,location:modes[i],routine:[...ids]}));
+ const reserve=routine?.reserve??groupReserve(proposed,slots,p);
+ block(slots.some(a=>localDate(Date.parse(a.start))!==date||localDate(Date.parse(a.start)+a.minutes*MIN-1)!==date),'Workout must finish on its selected date.');
+ if(!saved)block(reserve[0]<now,'Preparation or workout time is already in the past.');
+ if(!personalOn(c))add(!p.confirmed||!within(p.windows,date,...reserve),'Outside confirmed training windows. Verify your availability.');
+ for(const [i,g] of proposed.entries()){
+  const a=slots[i],issue=facilityConflict(c,g,date,a.location),f=p.facilities[g.sport];
+  add(!!issue,issue);
+  if(travel.travel&&a.location==='outdoors'&&!travel.access.outdoorRun)add(true,'Travel: outdoor route not confirmed. Verify actual route and weather.');
+  if(travel.travel&&a.location==='gym'&&g.sport==='running'&&!travel.access.treadmill)add(true,'Travel: treadmill access not confirmed. Verify actual facility.');
+  add(!!f?.length&&!within(f,date,Date.parse(a.start),Date.parse(a.start)+a.minutes*MIN),'Outside saved facility hours for '+g.sport+'. Confirm actual hours.');
+ }
+ const busy=busyIntervals(c);
+ for(const b of busy){
+  const span=bounds(b),label=b.start+' – '+b.end;
+  add(overlaps(reserve,span),'Busy calendar interval overlaps routine: '+label+'. Confirm you are actually free.');
+  if(routine?.bedtime!=null)add(overlaps([routine.bedtime,routine.wake],span),'Busy calendar interval overlaps target sleep: '+label+'. Protect sleep.');
+ }
+ const others=assignedGroups(plan,c,ids,now);
+ for(const o of others){
+  block(overlaps(reserve,o.interval),'Overlaps another training routine. Move or clear that workout first.');
+  block(Math.max(o.interval[0]-reserve[1],reserve[0]-o.interval[1])<p.minSpacing*MIN,'Training spacing below saved preference. Choose a different time.');
+  if(routine?.bedtime!=null)block(overlaps([routine.bedtime,routine.wake],o.interval),'Another workout overlaps target sleep. Choose a different time.');
+  if(routine&&routine.period!=='morning'&&o.members.some(x=>x.date===dayAdd(date,1))){
+   const next=routineFor(plan,c,o.members[0],now);if(next?.bedtime!=null)block(overlaps(reserve,[next.bedtime,next.wake]),'Routine overlaps tomorrow’s target sleep.');
+  }
+ }
+ const remaining=plan.filter(s=>!ids.has(s.id)&&s.date===date&&s.status!=='skipped');
+ block(remaining.reduce((n,s)=>n+s.minutes,0)+proposed.reduce((n,s)=>n+s.minutes,0)>180,'Daily planned volume exceeds the three-hour scheduling guard.');
+ block(proposed.some(isDemanding)&&plan.some(s=>!ids.has(s.id)&&s.status!=='skipped'&&isDemanding(s)&&Math.abs(Date.parse(s.date)-Date.parse(date))<=DAY),'Demanding sessions are too close together; review recovery.');
+ if(!saved&&date!==group[0].date){
+  block(personalOn(c)&&remaining.length+group.length>2,'Moving would pile more than two sessions on one day.');
+  block(personalOn(c)&&(group.some(s=>s.sport==='cycling')&&remaining.some(s=>s.brick)||group.some(s=>s.brick)&&remaining.some(s=>s.sport==='cycling')),'Moving would interfere with another linked brick.');
+ }
+ if(!saved&&date===today&&context.readiness){
+  const r=context.readiness;
+  block(r.state==='rest','Readiness recommends rest. Reassess before scheduling.');
+  block(['easy','modify','insufficient'].includes(r.state)&&proposed.some(isDemanding),'Readiness does not support demanding training today.');
+  block(r.available!=null&&remaining.reduce((n,s)=>n+s.minutes,0)+proposed.reduce((n,s)=>n+s.minutes,0)>r.available,'Exceeds today’s reported available training time.');
+ }
+ const warnings=[...new Set(exceptions)];
+ if(warnings.length>48)blockers.push('Too many conflicts to review safely. Update availability before scheduling.');
+ return {blockers:[...new Set(blockers)],exceptions:warnings,slots,reserve,routine,coverage:coverageFor(c,...reserve,now)};
+}
+// Manual location & actual usable facilities must be confirmed in the editor.
+// The override is bound to these exact slots and reviewed warning list.
+export function manualPlacement(plan,c,id,date,time,context={},edit=false,combine=false,modes=[],facilitiesConfirmed=false){
+ const s=plan.find(x=>x.id===id);if(!s||!isDate(date))throw Error('Choose a valid workout date.');
+ const group=groupFor(plan,c,s,combine),proposed=editedGroup(group,edit);
+ const result=manualAssessment(plan,c,group,proposed,date,wallTime(date,timeMinute(time)),modes,context);
+ if(result.blockers.length)throw Error(result.blockers.join(' '));
+ if(!facilitiesConfirmed)throw Error('Confirm the selected location, actual facility access/hours and safe conditions before reviewing a manual override.');
+ const manualOverride={version:1,facilitiesConfirmed:true,warnings:result.exceptions};
+ const slots=result.slots.map(a=>({...a,manualOverride}));
+ return {date,slots,ids:group.map(g=>g.id),reserve:result.reserve.map(iso),coverage:result.coverage,warnings:[...result.exceptions,...(result.routine?.warnings??[]),...(result.coverage==='complete'?[]:['Calendar availability '+result.coverage+'; check commitments manually.'])],manualOverride:true,...(result.routine?{routine:result.routine}:{}),...(proposed[0].minutes!==group[0].minutes?{manualMinutes:proposed[0].minutes}:{})};
+}
+export function removeOverrideProtection(plan,c,id){
+ const s=plan.find(x=>x.id===id);if(!s||s.status!=='planned')throw Error('Workout no longer planned.');
+ const g=groupFor(plan,c,s),ids=new Set(g.map(x=>x.id));
+ if(locked(c,g,s.date))throw Error('Unlock this workout or date before editing.');
+ return cleanCalendar({...c,assignments:c.assignments.map(a=>ids.has(a.id)?stripOverride(a):a)});
+}
 export function exactPlacement(plan,c,id,date,time,context={},edit=false,combine=false){
  const s=plan.find(x=>x.id===id);if(!s||!isDate(date)||monday(date)!==monday(s.date)||Math.abs(Date.parse(date)-Date.parse(s.date))>3*DAY)throw Error('Choose a date within three days and the same calendar week.');
- const group=groupFor(plan,c,s,combine);if(locked(c,group,date))throw Error('Unlock this workout or date before editing.');if(personalOn(c)&&isRecoveryDay(c.logistics,date))throw Error('This is a protected recovery day. Choose another date or review the recovery-day setting.');const proposed=editedGroup(group,edit);
+ const group=groupFor(plan,c,s,combine);if(locked(c,group,date))throw Error('Unlock this workout or date before editing.');if(overrideGroup(c,group))throw Error('Manual override is protected. Review a manual edit or remove override protection first.');const proposed=editedGroup(group,edit);
  const changed=proposed[0].minutes!==group[0].minutes;
  const revised=changed?plan.map(x=>x.id===s.id?proposed[0]:x):plan;
  const option=personalOn(c)?personalCandidates(revised,c,revised.find(x=>x.id===id),context,combine,{date,minute:timeMinute(time)})[0]:validateCandidate(plan,c,proposed,slotFor(proposed,date,wallTime(date,timeMinute(time)),c.preferences),context);
- if(!option){const reason=group.map(s=>facilityConflict(c,s,date)).find(Boolean);if(reason)throw Error(reason);throw Error('Time does not satisfy availability, buffers, recovery or training constraints.');}
+ if(!option){
+  const diagnosticModes=group.map(g=>availableModes(c,g,date)[0]??manualModes(g)[0]);
+  const rejected=manualAssessment(plan,c,group,proposed,date,wallTime(date,timeMinute(time)),diagnosticModes,context);
+  throw Error([...rejected.blockers,...rejected.exceptions].join(' ')||'Time does not satisfy saved scheduling constraints. Review an exact manual placement.');
+ }
  if(edit===true&&changed)option.shorter=true;else if(changed)option.manualMinutes=proposed[0].minutes;
  if(changed)option.warnings.unshift('Reduces prescribed volume from '+group[0].minutes+' to '+proposed[0].minutes+' minutes.');return option;
 }
@@ -441,6 +538,14 @@ export function applyPlacement(plan,c,id,option,context={}){
  const start=Date.parse(option.slots[0].start);
  if(option.manualMinutes!==undefined&&(typeof option.manualMinutes!=='number'||option.shorter))throw Error('Invalid duration edit.');
  const proposed=editedGroup(group,option.manualMinutes??!!option.shorter);
+ if(option.manualOverride===true){
+  if(!option.slots.every(a=>a.manualOverride?.facilitiesConfirmed===true)||!Number.isFinite(start))throw Error('Manual override was not reviewed.');
+  const fresh=manualPlacement(plan,c,id,option.date,localTime(start),context,option.manualMinutes??false,personalOn(c)&&option.ids.length===2,option.slots.map(a=>a.location),true);
+  if(!same(option.slots,fresh.slots)||!same(option.reserve,fresh.reserve)||option.coverage!==fresh.coverage||!same(option.warnings,fresh.warnings))throw Error('Availability, facilities or training changed. Review the manual override again.');
+  const next=option.date===s.date&&proposed[0].minutes===group[0].minutes?plan:movePlan(plan,group[0].id,option.date,proposed[0].minutes,context.race,{today:context.today??localDay()}).plan;
+  const ids=new Set(fresh.ids);return {plan:next,calendar:cleanCalendar({...c,assignments:[...c.assignments.filter(a=>!ids.has(a.id)),...fresh.slots]})};
+ }
+ if(overrideGroup(c,group))throw Error('Manual override is protected. Review it explicitly first.');
  const routine=personalOn(c)?personalRoutine(c.logistics,proposed,option.date,start,option.slots.map(x=>x.location),wallTime,context.now??Date.now(),c.preferences.brickTransition,dateContext(c,option.date)):null;
  const slots=routine?.slots??slotFor(proposed,option.date,start,c.preferences);
  if(JSON.stringify(slots)!==JSON.stringify(option.slots)||!validateCandidate(plan,c,proposed,slots,context,undefined,routine))throw Error('Availability or training changed. Review a new placement.');
@@ -456,6 +561,7 @@ export function weekProposal(plan,c,date,context={}){
   group.forEach(g=>visited.add(g.id));
   if(group.some(g=>g.status!=='planned')){unplaced.push(...group.filter(g=>g.status==='planned').map(g=>g.id));continue;}
   const valid=group.every(g=>assignmentStatus(g,cal.assignments.find(a=>a.id===g.id))==='scheduled'&&!conflictFor(next,cal,g,context.now??Date.now()).conflicts.length);
+  if(overrideGroup(cal,group)){if(!valid)unplaced.push(...group.map(g=>g.id));continue;}
   if(valid&&(context.mode!=='optimize'||!personalOn(cal)))continue;
   if(personalOn(cal)&&context.mode==='validate'){if(!valid)unplaced.push(...group.map(g=>g.id));continue;}
   if(personalOn(cal)&&locked(cal,group,current.date)){if(!valid)unplaced.push(...group.map(g=>g.id));continue;}
@@ -472,6 +578,16 @@ export function conflictFor(plan,c,s,now=Date.now()){
  const a=c.assignments.find(x=>x.id===s.id),state=assignmentStatus(s,a);
  const travelIssue=s?.status==='planned'?facilityConflict(c,s,s.date,a?.location):'';
  if(state!=='scheduled')return {state,conflicts:[...(personalOn(c)&&s?.status==='planned'&&isRecoveryDay(c.logistics,s.date)?['Protected recovery day. Review a different date.']:[]),...(travelIssue?[travelIssue]:[])],coverage:null};
+ if(a.manualOverride){
+  try{
+   const group=groupFor(plan,c,s),slots=group.map(g=>c.assignments.find(x=>x.id===g.id));
+   if(slots.some(x=>!x?.manualOverride)||slots.some((x,i)=>x.date!==s.date||x.minutes!==group[i].minutes))throw Error('Linked manual placement needs review.');
+   const review=manualAssessment(plan,c,group,group,s.date,Date.parse(slots[0].start),slots.map(x=>x.location),{now},true);
+   if(!review.slots||!same(review.slots,slots.map(stripOverride)))throw Error('Manual routine changed. Review its exact time again.');
+   const accepted=a.manualOverride.warnings,overrides=review.exceptions.filter(w=>accepted.includes(w)),conflicts=[...review.blockers,...review.exceptions.filter(w=>!accepted.includes(w))];
+   return {state,conflicts,coverage:review.coverage,overrides,manual:true,warnings:review.routine?.warnings??[]};
+  }catch(e){return {state,conflicts:[e.message],coverage:null,manual:true,overrides:[]};}
+ }
  if(travelIssue)return {state,conflicts:[travelIssue],coverage:null};
  if(personalOn(c)){
   const r=routineFor(plan,c,s,now),conflicts=[];
@@ -520,7 +636,7 @@ export function publication(plan,c,profile,start,end,{details=false,now=Date.now
   if(s.status==='completed')continue;
   if(s.status!=='planned'||!a||assignmentStatus(s,a)!=='scheduled'){if(receipt)review.push(s.id);continue;}
   const f=conflictFor(plan,c,s,now);
-  if(f.conflicts.length||Date.parse(a.start)<now){blocked.push(s.id);if(receipt)review.push(s.id);continue;}
+  if(f.conflicts.length||f.overrides?.some(w=>w.startsWith('Busy calendar interval overlaps routine'))||Date.parse(a.start)<now){blocked.push(s.id);if(receipt)review.push(s.id);continue;}
   const title=prescribe(s,profile).title+' · '+s.minutes+' min',description=eventDescription(s,profile,details,routineFor(plan,c,s,now)),start=a.start,end=iso(Date.parse(start)+s.minutes*MIN);
   const fingerprint=JSON.stringify([start,end,title,description]);
   if(receipt?.fingerprint===fingerprint)continue;
