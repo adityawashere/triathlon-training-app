@@ -1,9 +1,9 @@
 // Local, deterministic calendar/scheduling engine. No calendar titles or IDs
 // from outside the dedicated training calendar are needed.
-import {dayAdd,localDay,sessionWeek,sports} from './planner.mjs?v=0632';
-import {isDate,movePlan} from './training-tools.mjs?v=0632';
-import {cleanLogistics,cleanMode,isRecoveryDay,dayRules,modesFor,personalRoutine,weatherFor} from './logistics.mjs?v=0632';
-import {prescribe} from './coaching.mjs?v=0632';
+import {dayAdd,localDay,sessionWeek,sports} from './planner.mjs?v=070';
+import {isDate,movePlan} from './training-tools.mjs?v=070';
+import {cleanLogistics,cleanMode,isRecoveryDay,dayRules,modesFor,personalRoutine,weatherFor} from './logistics.mjs?v=070';
+import {prescribe} from './coaching.mjs?v=070';
 export const ZONE='America/New_York';
 export const DAY=86400000,MIN=60000;
 const HOUR=60*MIN;

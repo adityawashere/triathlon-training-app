@@ -1,13 +1,14 @@
-import {initCalendar,renderCalendar} from './calendar-ui.mjs?v=0632';
-import {initRecovery,renderRecovery} from './recovery-ui.mjs?v=0632';
-import {initPlanner,renderPlanner,openWorkout} from './planner-ui.mjs?v=0632';
-import {fullBackup} from './restore.mjs?v=0632';
-import {loadPlan,loadProfile,saveProfile,replaceLocalState,loadRecovery,loadCalendar} from './storage.mjs?v=0632';
-import {updateProfile} from './training-tools.mjs?v=0632';
-import {saveHistory,readHistory,weekly} from './history.mjs?v=0632';
-import { LIMIT, printable, clock } from './metrics.mjs?v=0632';
+import {initCalendar,renderCalendar} from './calendar-ui.mjs?v=070';
+import {initRecovery,renderRecovery} from './recovery-ui.mjs?v=070';
+import {initPlanner,renderPlanner,openWorkout} from './planner-ui.mjs?v=070';
+import {fullBackup} from './restore.mjs?v=070';
+import {loadPlan,loadProfile,saveProfile,replaceLocalState,loadRecovery,loadCalendar,loadNutrition} from './storage.mjs?v=070';
+import {updateProfile} from './training-tools.mjs?v=070';
+import {saveHistory,readHistory,weekly} from './history.mjs?v=070';
+import { LIMIT, printable, clock } from './metrics.mjs?v=070';
+import {initNutrition,renderNutrition,renderNutritionToday} from './nutrition-ui.mjs?v=070';
 const $=id=>document.getElementById(id);
-if(document.documentElement.dataset.release!=='0632')throw Error('App shell and script release mismatch. Reopen the app online without clearing data.');
+if(document.documentElement.dataset.release!=='070')throw Error('App shell and script release mismatch. Reopen the app online without clearing data.');
 const appearance=$('appearance');function setAppearance(value){const theme=value==='light'?'light':'dark';document.documentElement.dataset.theme=theme;appearance.value=theme;const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content=theme==='light'?'#f4f7f3':'#101211';}try{setAppearance(localStorage.getItem('triathlon-appearance'));}catch{setAppearance('dark');}appearance.onchange=()=>{setAppearance(appearance.value);try{localStorage.setItem('triathlon-appearance',appearance.value);}catch{ $('restoreStatus').textContent='Appearance could not be saved on this device.'; }};
 const files=$('files'), status=$('status'), units=$('units');
 let data=[], busy=false, worker, sequence=0;
@@ -61,7 +62,7 @@ function work(items,sample,stamp){
   if(!items.length){setBusy(false);render();return;}
   worker?.terminate();
   try {
-    worker=new Worker('./worker.js?v=0632');
+    worker=new Worker('./worker.js?v=070');
     const finish=()=>{worker?.terminate();worker=undefined;setBusy(false);render();};
     worker.onmessage=async e=>{
       if(stamp!==sequence)return;
@@ -113,16 +114,16 @@ async function refreshHistory(){
   try{const rows=await readHistory();root.append(el('p',`${rows.length} saved workouts. Weeks start Monday (New York).`));
   for(const w of weekly(rows)){const card=el('article',null,'activity');card.append(el('h3',w.week));for(const sport of ['cycling','swimming','running','strength']){const s=w[sport];card.append(el('p',`${sport}: ${s.count} workouts · ${clock(s.seconds)} timer time · ${units.value==='us'?(['cycling','running'].includes(sport)?(s.meters/1609.344).toFixed(2)+' mi':Math.round(s.meters/.9144)+' yd'):(s.meters/1000).toFixed(2)+' km'}`));}root.append(card);}
   $('todaySummary').textContent=`${rows.length} saved workouts · ${clock(rows.reduce((n,r)=>n+r.activity.moving,0))} total timer time.`;
-  await renderPlanner(rows);
+  await renderPlanner(rows);renderNutritionToday();
   for(const row of rows.sort((a,b)=>b.activity.date.localeCompare(a.activity.date))){if($('filter').value!=='all'&&$('filter').value!==row.activity.sport)continue;const d=el('details',null,'activity');d.append(el('summary',`${row.activity.date.slice(0,10)} · ${row.activity.sport} · ${row.name}`));for(const [k,v] of printable(row.activity,units.value==='us'))d.append(el('p',`${k}: ${v}`));root.append(d);}
   }catch{root.append(el('p','Local history unavailable. Keep original files.'));}
 }
-units.addEventListener('change',refreshHistory);initPlanner(refreshHistory,syncProfile);initRecovery(renderPlanner);initCalendar(renderPlanner,openWorkout);refreshHistory();
-$('backup').onclick=async()=>{try{const rows=await readHistory();const url=URL.createObjectURL(new Blob([JSON.stringify({version:4,workouts:rows,profile:loadProfile(),plan:loadPlan(),recovery:loadRecovery(),calendar:loadCalendar(),appearance:appearance.value},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='70.3-full-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){$('restoreStatus').textContent='Backup failed: '+e.message;}};
+units.addEventListener('change',refreshHistory);initPlanner(refreshHistory,syncProfile);initRecovery(renderPlanner);initCalendar(renderPlanner,openWorkout);initNutrition();refreshHistory();
+$('backup').onclick=async()=>{try{const rows=await readHistory();const url=URL.createObjectURL(new Blob([JSON.stringify({version:5,workouts:rows,profile:loadProfile(),plan:loadPlan(),recovery:loadRecovery(),calendar:loadCalendar(),nutrition:loadNutrition(),appearance:appearance.value},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='70.3-full-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){$('restoreStatus').textContent='Backup failed: '+e.message;}};
 
 const tabs=[...document.querySelectorAll('nav [data-tab]')].map(b=>b.dataset.tab).filter(id=>$(id));
 function showTab(t){if(!tabs.includes(t))return;for(const id of tabs)$(id).hidden=id!==t;for(const b of document.querySelectorAll('nav [data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===t));}
-for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{showTab(b.dataset.tab);if(b.dataset.tab==='recovery')renderRecovery();if(b.dataset.tab==='calendar')renderCalendar();};showTab('today');
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{showTab(b.dataset.tab);if(b.dataset.tab==='recovery')renderRecovery();if(b.dataset.tab==='calendar')renderCalendar();if(b.dataset.tab==='nutrition')renderNutrition({refreshForm:true});if(b.dataset.tab==='today')renderNutritionToday();};showTab('today');
 $('filter').onchange=refreshHistory;
 $('restore').onclick=()=>$('restoreFile').click();
 $('restoreFile').onchange=async()=>{
@@ -130,9 +131,9 @@ $('restoreFile').onchange=async()=>{
  try{
   if(f.size>25*1024*1024)throw Error('Backup too large.');
   const b=fullBackup(await f.text());
-  const replace=b.plan!==undefined&&confirm('Restore profile, training plan, recovery, calendar data and appearance (when included) from backup? This replaces those current records. Older backups leave newer recovery/calendar data intact. Cancel to restore workouts only.');
+  const replace=b.plan!==undefined&&confirm('Restore profile, training plan, recovery, calendar data, nutrition and appearance (when included) from backup? This replaces those current records. Older backups leave newer recovery/calendar/nutrition data intact. Cancel to restore workouts only.');
   const r=await saveHistory(b.workouts);let appearanceWarning='';
-  if(replace){try{replaceLocalState(b.profile,b.plan,b.recovery,b.calendar);}catch(e){$('restoreStatus').textContent='Workouts merged: '+r.saved+' new; profile/plan restore failed: '+e.message;await refreshHistory();return;}if(b.appearance){try{localStorage.setItem('triathlon-appearance',b.appearance);setAppearance(b.appearance);}catch{appearanceWarning=' Appearance could not be restored; use Settings to try again.';}}syncProfile();renderRecovery({refreshForm:true});renderCalendar({refreshForm:true});}
+  if(replace){try{replaceLocalState(b.profile,b.plan,b.recovery,b.calendar,b.nutrition);}catch(e){$('restoreStatus').textContent='Workouts merged: '+r.saved+' new; profile/plan restore failed: '+e.message;await refreshHistory();return;}if(b.appearance){try{localStorage.setItem('triathlon-appearance',b.appearance);setAppearance(b.appearance);}catch{appearanceWarning=' Appearance could not be restored; use Settings to try again.';}}syncProfile();renderRecovery({refreshForm:true});renderCalendar({refreshForm:true});renderNutrition({refreshForm:true});}
   $('restoreStatus').textContent=`Restored ${r.saved}; duplicates ${r.duplicates}.`+appearanceWarning;await refreshHistory();
  }catch(e){$('restoreStatus').textContent='Restore failed: '+e.message;}
 };

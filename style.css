@@ -132,3 +132,14 @@ textarea{border-radius:10px;border:1px solid #9cb5a8;padding:10px;color:var(--in
 .manual-override-warning{border-color:var(--accent);margin:8px 0}
 .manual-override-label{display:inline-block;font-size:.88rem;border:1px solid var(--accent);padding:4px 7px;border-radius:6px;overflow-wrap:anywhere}
 #calProposal input[type=date],#calProposal input[type=time]{box-sizing:border-box;max-width:100%;min-width:0;width:100%}
+
+/* Nutrition: compact, readable native controls on iPhone, both themes. */
+.nutrition-section{border-top:1px solid var(--rule);padding:12px 0;margin:10px 0;min-width:0}.nutrition-section>summary{font-weight:750;min-height:44px;padding:10px 0}
+.nutrition-date{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:end}.nutrition-date label,.nutrition-label{display:grid;gap:5px;min-width:0;color:var(--muted);margin:8px 0}
+.nutrition-date button{padding:5px}.nutrition-date input,#nutrition input:not([type=checkbox]),#nutrition select,#nutrition textarea{width:100%;max-width:100%;min-width:0;box-sizing:border-box}#nutrition input[type=date]{display:block;appearance:none;-webkit-appearance:none;text-align:start}
+.nutrition-card{border:1px solid var(--rule);border-radius:12px;margin:10px 0;padding:12px;overflow-wrap:anywhere;min-width:0}.nutrition-card summary{font-weight:700;min-height:44px;padding:9px 0}.nutrition-card a,#nutrition a{color:var(--accent);overflow-wrap:anywhere}
+.nutrition-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.nutrition-stats>div{border:1px solid var(--rule);border-radius:8px;padding:10px;min-width:0}.nutrition-stats strong,.nutrition-stats span{display:block}.nutrition-stats span{font-size:.85rem;color:var(--muted);margin-top:4px}
+.nutrition-meal,.nutrition-grocery{border-top:1px solid var(--rule);padding:10px 0}.nutrition-meal .actions{margin:7px 0}.nutrition-grocery select{margin:6px 0}.nutrition-grocery strong{display:block;overflow-wrap:anywhere}
+#nutrition button{max-width:100%;white-space:normal;overflow-wrap:anywhere}#nutrition .nutrition-check{display:flex;align-items:center;gap:9px;min-height:44px}#nutrition .nutrition-check input{width:22px;height:22px;flex:0 0 22px}#nutrition textarea{min-height:70px;resize:vertical;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:10px;font:inherit;padding:10px}
+#nutritionStatus:empty{display:none}#nutritionStatus{border-left:3px solid var(--accent);padding:8px 10px;margin:12px 0}#todayNutrition{margin-top:12px}
+#nutritionStatus{position:sticky;top:0;z-index:2;background:var(--panel)}
