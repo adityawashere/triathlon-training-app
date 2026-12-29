@@ -1,3 +1,11 @@
+# v0.6.3.1 — Calendar review corrective release (development, not deployed)
+
+- Authorized after v0.6.3 iPhone acceptance. Branch calendar-review-v0.6.3.1 from accepted main 3b8e99e0990dfb640686203796382b95bfc922d2. Production stays v0.6.3 until explicit approval.
+- Combined calendar review via connected ChatGPT: authoritative Free/Busy plus independently covered derived travel/reminder dates, inclusive NY dates, user-selected facility confirmations, exact semantic duplicate prevention and overlapping-context review. No direct PWA Google sign-in, background synchronization, external writes or raw event data persistence. Existing contexts kept, including confirmed facilities. See [Scheduling guide](SCHEDULING_GUIDE.md).
+- Date fields auto-advance invalid earlier end date, preserve valid range, inline validation, stacked phone date controls. Strict calendar JSON schema with bounded plain/fenced/smart quote support. Existing availability-only and context-only formats remain supported.
+- Local Node regression, logistics, context and combined import tests passed. Full Chromium and WebKit validation pending, including six upgrade paths and combined review, narrow mobile widths, cancellation, offline and full backup restore. Browser binaries unavailable locally; use GitHub Actions. Physical iPhone acceptance required after approved deployment: [checklist](IPHONE_ACCEPTANCE_v0631.md).
+- Existing data keys, v4 backup and schedule approval rules unchanged. Optional snapshot contextCoverage metadata included in backup. No expenses ($0), no next release started.
+
 # Current release — v0.6.3 deployed and accepted
 
 - Physical iPhone acceptance: **PASSED (12/12)**, user-reported December 28, 2026. All checklist items accepted. Production release via PR #9; final regression run 52405033142 and Pages run 52405031234 succeeded.

@@ -1,9 +1,9 @@
 // Local, deterministic calendar/scheduling engine. No calendar titles or IDs
 // from outside the dedicated training calendar are needed.
-import {dayAdd,localDay,sessionWeek,sports} from './planner.mjs?v=063';
-import {isDate,movePlan} from './training-tools.mjs?v=063';
-import {cleanLogistics,cleanMode,isRecoveryDay,dayRules,modesFor,personalRoutine,weatherFor} from './logistics.mjs?v=063';
-import {prescribe} from './coaching.mjs?v=063';
+import {dayAdd,localDay,sessionWeek,sports} from './planner.mjs?v=0631';
+import {isDate,movePlan} from './training-tools.mjs?v=0631';
+import {cleanLogistics,cleanMode,isRecoveryDay,dayRules,modesFor,personalRoutine,weatherFor} from './logistics.mjs?v=0631';
+import {prescribe} from './coaching.mjs?v=0631';
 export const ZONE='America/New_York';
 export const DAY=86400000,MIN=60000;
 const HOUR=60*MIN;
@@ -67,12 +67,33 @@ function cleanSnapshot(x){
  if(!obj(x)||x.type!=='triathlon-calendar-availability'||x.version!==1||!['complete','partial'].includes(x.coverage)||!validTimestamp(x.generatedAt)||!Array.isArray(x.busy)||x.busy.length>5000)throw Error('Unsupported calendar availability JSON.');
  const range=interval(x.start,x.end);if(Date.parse(range.end)-Date.parse(range.start)>93*DAY)throw Error('Import no more than 93 days of availability at a time.');
  const [start,end]=bounds(range);const busy=x.busy.map(b=>{const i=interval(b?.start,b?.end),[a,z]=bounds(i);if(a<start||z>end)throw Error('Busy interval outside the stated coverage.');return i;});
- return {type:x.type,version:1,...range,generatedAt:iso(Date.parse(x.generatedAt)),coverage:x.coverage,busy:unionBusy(busy)};
+ if(x.contextCoverage!==undefined&&!['complete','partial'].includes(x.contextCoverage))throw Error('Invalid calendar context coverage.');
+ return {type:x.type,version:1,...range,generatedAt:iso(Date.parse(x.generatedAt)),coverage:x.coverage,busy:unionBusy(busy),...(x.contextCoverage!==undefined?{contextCoverage:x.contextCoverage}:{})};
 }
+// Accept exact JSON, a single fenced JSON block and iOS smart double quotes.
+// Do not replace apostrophes, remove arbitrary prose or mutate valid string content.
+export function parseCalendarJSON(text,limit=1_000_000){
+ if(typeof text!=='string'||text.length>limit)throw Error('Choose a compact calendar JSON file.');
+ const input=text.trim().replace(/^\uFEFF/,'').trim();
+ const fenced=input.match(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i),raw=fenced?fenced[1]:input;
+ try{return JSON.parse(raw);}catch{}
+ let out='',quote=null,escaped=false;
+ for(const ch of raw){
+  if(quote!==null){
+   if(escaped){out+=ch;escaped=false;continue;}
+   if(ch==='\\'){out+=ch;escaped=true;continue;}
+   if(ch===quote){out+='"';quote=null;continue;}
+   // Preserve curly characters inside ordinary strings. For smart-delimited
+   // strings, an unescaped ASCII quote is literal, not structural.
+   out+=quote==='”'&&ch==='"'?'\\"':ch;
+  }else if(ch==='"'||ch==='“'){quote=ch==='“'?'”':'"';out+='"';}
+  else out+=ch;
+ }
+ try{return JSON.parse(out);}catch{throw Error('Invalid JSON. Copy the complete JSON object from ChatGPT; use straight or paired smart double quotes.');}
+}
+function checkSnapshotTime(s,now){if(Date.parse(s.generatedAt)>now+5*MIN)throw Error('Availability timestamp is in the future. Check the source.');return s;}
 export function parseAvailability(text,now=Date.now()){
- if(typeof text!=='string'||text.length>1_000_000)throw Error('Choose a compact availability JSON file (up to 1 MB).');
- const s=cleanSnapshot(JSON.parse(text));if(Date.parse(s.generatedAt)>now+5*MIN)throw Error('Availability timestamp is in the future. Check the source.');
- return s;
+ return checkSnapshotTime(cleanSnapshot(parseCalendarJSON(text)),now);
 }
 function cleanAssignment(a){
  if(!obj(a)||!validID(a.id)||!isDate(a.date)||!int(a.minutes,5,300)||!validTimestamp(a.start)||localDate(Date.parse(a.start))!==a.date||Date.parse(a.start)%MIN!==0)throw Error('Invalid scheduled workout.');
@@ -103,10 +124,40 @@ export function dateContext(c,date){
  return {travel:travel.length>0,access:Object.fromEntries(facilities.map(k=>[k,travel.length>0&&travel.every(x=>x.access[k])])),morningPreferred:rows.some(x=>x.kind==='morning-preferred'),informational:rows.some(x=>x.kind==='informational')};
 }
 export function parseContexts(text){
- if(typeof text!=='string'||text.length>100000)throw Error('Choose a compact context JSON.');
- const x=JSON.parse(text);
+ const x=parseCalendarJSON(text,100000);
  if(!obj(x)||x.type!=='triathlon-calendar-context'||x.version!==1||!Array.isArray(x.contexts))throw Error('Invalid date context JSON.');
  return cleanContexts(x.contexts);
+}
+// Calendar event interpretation happens in the authorized ChatGPT conversation.
+// Only derived dates/kinds cross into this app. Never trust inferred facility access.
+export const contextKey=x=>x.kind+'|'+x.start+'|'+x.end;
+export const emptyAccess=()=>Object.fromEntries(facilities.map(k=>[k,false]));
+export function parseCalendarImport(text,now=Date.now()){
+ const x=parseCalendarJSON(text);
+ if(x?.type!=='triathlon-calendar-review')return {snapshot:checkSnapshotTime(cleanSnapshot(x),now),contexts:[],combined:false};
+ if(x.version!==1||!['complete','partial'].includes(x.contextCoverage)||!Array.isArray(x.contexts)||x.contexts.length>200)throw Error('Invalid combined calendar review JSON.');
+ const snapshot=checkSnapshotTime(cleanSnapshot({...x,type:'triathlon-calendar-availability'}),now);
+ const first=localDate(snapshot.start),last=localDate(Date.parse(snapshot.end)-1);
+ if(wallTime(first,0)!==Date.parse(snapshot.start)||wallTime(dayAdd(last,1),0)!==Date.parse(snapshot.end))throw Error('Combined review must cover whole New York dates.');
+ const rows=cleanContexts(x.contexts.map((r,i)=>({id:'review-'+i,kind:r?.kind,start:r?.start,end:r?.end,...(r?.kind==='travel'?{access:emptyAccess()}:{})})));
+ if(rows.some(r=>r.start<first||r.end>last))throw Error('Context dates outside the requested calendar range.');
+ return {snapshot,contexts:uniqueContextRows(rows),combined:true};
+}
+export function uniqueContextRows(rows){
+ const byKey=new Map();
+ for(const r of rows){const key=contextKey(r),prior=byKey.get(key);
+  if(prior&&JSON.stringify(prior.access)!==JSON.stringify(r.access))throw Error('Conflicting facility access for duplicate dates. Review separately.');
+  if(!prior)byKey.set(key,r);
+ }
+ return [...byKey.values()];
+}
+export function contextReviewRows(existing,rows){
+ return uniqueContextRows(rows).map(r=>({...r,alreadySaved:existing.some(x=>contextKey(x)===contextKey(r)),overlap:existing.some(x=>x.kind===r.kind&&x.start<=r.end&&x.end>=r.start&&contextKey(x)!==contextKey(r))}));
+}
+export function mergeReviewedContexts(existing,rows,newId){
+ const merged=[...existing];
+ for(const r of uniqueContextRows(cleanContexts(rows)))if(!merged.some(x=>contextKey(x)===contextKey(r)))merged.push({...r,id:newId()});
+ return cleanContexts(merged);
 }
 function availableModes(c,s,date){
  const t=dateContext(c,date);
@@ -480,7 +531,7 @@ export function publication(plan,c,profile,start,end,{details=false,now=Date.now
 }
 export function parseReceipts(text,plan,c,profile,now=Date.now()){
  if(typeof text!=='string'||text.length>2_000_000)throw Error('Choose a compact publishing receipt.');
- const x=JSON.parse(text);
+ const x=parseCalendarJSON(text,2_000_000);
  if(!obj(x)||x.type!=='triathlon-calendar-receipt'||x.version!==1||x.calendar!=='70.3 Training'||!Array.isArray(x.items)||x.items.length<1||x.items.length>100)throw Error('Invalid dedicated-calendar receipt.');
  const seen=new Set(),ids=new Set(),items=x.items.map(raw=>{
   const r=cleanReceipt(raw);if(raw.status!=='verified'||raw.marker!==marker(r.id)||seen.has(r.id)||ids.has(r.eventId)||Date.parse(r.verifiedAt)>now+5*MIN)throw Error('Invalid, duplicate or unverified receipt.');

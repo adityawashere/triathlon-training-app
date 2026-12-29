@@ -1,13 +1,13 @@
-import {initCalendar,renderCalendar} from './calendar-ui.mjs?v=063';
-import {initRecovery,renderRecovery} from './recovery-ui.mjs?v=063';
-import {initPlanner,renderPlanner,openWorkout} from './planner-ui.mjs?v=063';
-import {fullBackup} from './restore.mjs?v=063';
-import {loadPlan,loadProfile,saveProfile,replaceLocalState,loadRecovery,loadCalendar} from './storage.mjs?v=063';
-import {updateProfile} from './training-tools.mjs?v=063';
-import {saveHistory,readHistory,weekly} from './history.mjs?v=063';
-import { LIMIT, printable, clock } from './metrics.mjs?v=063';
+import {initCalendar,renderCalendar} from './calendar-ui.mjs?v=0631';
+import {initRecovery,renderRecovery} from './recovery-ui.mjs?v=0631';
+import {initPlanner,renderPlanner,openWorkout} from './planner-ui.mjs?v=0631';
+import {fullBackup} from './restore.mjs?v=0631';
+import {loadPlan,loadProfile,saveProfile,replaceLocalState,loadRecovery,loadCalendar} from './storage.mjs?v=0631';
+import {updateProfile} from './training-tools.mjs?v=0631';
+import {saveHistory,readHistory,weekly} from './history.mjs?v=0631';
+import { LIMIT, printable, clock } from './metrics.mjs?v=0631';
 const $=id=>document.getElementById(id);
-if(document.documentElement.dataset.release!=='063')throw Error('App shell and script release mismatch. Reopen the app online without clearing data.');
+if(document.documentElement.dataset.release!=='0631')throw Error('App shell and script release mismatch. Reopen the app online without clearing data.');
 const appearance=$('appearance');function setAppearance(value){const theme=value==='light'?'light':'dark';document.documentElement.dataset.theme=theme;appearance.value=theme;const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content=theme==='light'?'#f4f7f3':'#101211';}try{setAppearance(localStorage.getItem('triathlon-appearance'));}catch{setAppearance('dark');}appearance.onchange=()=>{setAppearance(appearance.value);try{localStorage.setItem('triathlon-appearance',appearance.value);}catch{ $('restoreStatus').textContent='Appearance could not be saved on this device.'; }};
 const files=$('files'), status=$('status'), units=$('units');
 let data=[], busy=false, worker, sequence=0;
@@ -61,7 +61,7 @@ function work(items,sample,stamp){
   if(!items.length){setBusy(false);render();return;}
   worker?.terminate();
   try {
-    worker=new Worker('./worker.js?v=063');
+    worker=new Worker('./worker.js?v=0631');
     const finish=()=>{worker?.terminate();worker=undefined;setBusy(false);render();};
     worker.onmessage=async e=>{
       if(stamp!==sequence)return;

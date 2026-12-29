@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-release="063">
+<html lang="en" data-release="0631">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,12 +8,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'self' https://api.open-meteo.com; manifest-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <title>70.3 Training</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=063">
-<script type="module" src="app.js?v=063"></script>
+<link rel="stylesheet" href="style.css?v=0631">
+<script type="module" src="app.js?v=0631"></script>
 </head>
 <body>
 <main class="wrap">
-  <header class="top"><span class="wordmark">70.3 <span>TRAINING LAB</span></span><span class="private">v0.6.3 · On-device</span></header><nav class="nav" aria-label="Sections"><button data-tab="today">Today</button><button data-tab="calendar">Calendar</button><button data-tab="training">Training</button><button data-tab="performance">Performance</button><button data-tab="recovery">Recovery</button><button data-tab="nutrition">Nutrition</button><button data-tab="settings">Settings</button></nav>
+  <header class="top"><span class="wordmark">70.3 <span>TRAINING LAB</span></span><span class="private">v0.6.3.1 · On-device</span></header><nav class="nav" aria-label="Sections"><button data-tab="today">Today</button><button data-tab="calendar">Calendar</button><button data-tab="training">Training</button><button data-tab="performance">Performance</button><button data-tab="recovery">Recovery</button><button data-tab="nutrition">Nutrition</button><button data-tab="settings">Settings</button></nav>
 <p id="appBootStatus" role="status" class="fine">Loading this release… If this message stays visible, close and reopen the app while online. Do not clear website data.</p>
 <div id="appUpdateStatus" class="fine" role="status" hidden>A new version is ready. Save any edits first. <button id="reloadApp" type="button">Reload app</button></div>
 <section id="today" class="panel"><h2>Today</h2><p id="todaySummary">Loading history…</p><div id="todayReadiness"></div><div id="todayCalendar"></div><div id="weekProgress"></div><div id="dailyPlan"></div><button data-tab="training">Training plan and imports</button></section><div id="training"><section class="panel"><h2>Training plan</h2><details id="planSetup"><summary>Start or replace a training block</summary><label>Start date <input id="planStart" type="date"></label><button id="generatePlan">Generate first four weeks</button></details><button id="extendPlan" class="primary" hidden>Generate next four weeks</button><p id="planStatus" role="status"></p><p id="planGuidance"></p><label id="planBlockLabel" hidden>View training block <select id="planBlock"></select></label><div id="planList"></div><details><summary>Race roadmap and weekly targets (provisional)</summary><div id="raceRoadmap"></div></details><details id="assessmentPanel"><summary>Fitness assessments and training zones</summary><div id="assessments"></div>
@@ -55,12 +55,12 @@
 <button id="calUndo" type="button" hidden>Undo last schedule approval</button><div id="calProposal" class="cal-review" hidden></div><p id="calStatus" role="status"></p><div id="calAgenda"></div>
 <details id="personalPrefs" class="recovery-section"><summary>Personal scheduling &amp; recovery defaults</summary><div id="personalPrefsBody"></div><p id="personalStatus" role="status"></p></details>
 <details id="calendarContext" class="recovery-section"><summary>Travel, facilities &amp; reminders</summary>
-<p class="fine">Busy time does not tell us whether a pool or bike is available. Add away dates once; only checked facilities are eligible. Unknown access is unavailable. Dates and times are New York time. Review destination hours, travel and weather yourself; use date overrides where needed. Nothing reschedules automatically.</p>
-<form id="calContextForm" class="stacked"><label>Context type<select name="kind"><option value="travel">Travel / away from home</option><option value="morning-preferred">Prefer mornings (soft preference)</option><option value="informational">Reminder only (no scheduling effect)</option></select></label>
-<div class="cal-pair"><label>Start date<input type="date" name="start" required></label><label>End date (inclusive)<input type="date" name="end" required></label></div>
+<p class="fine">Busy time does not tell us whether a pool or bike is available. Import travel dates using the combined Google Calendar review below, or enter them manually here. Only checked facilities are eligible. Unknown access is unavailable. Dates and times are New York time. Review destination hours, travel and weather yourself; use date overrides where needed. Nothing reschedules automatically.</p>
+<form id="calContextForm" class="stacked" novalidate><label>Context type<select name="kind"><option value="travel">Travel / away from home</option><option value="morning-preferred">Prefer mornings (soft preference)</option><option value="informational">Reminder only (no scheduling effect)</option></select></label>
+<div class="cal-context-dates"><label>Start date<input type="date" name="start" required aria-describedby="calContextDateStatus"></label><label>End date (inclusive)<input type="date" name="end" required aria-describedby="calContextDateStatus"></label></div><p id="calContextDateStatus" class="error fine" aria-live="polite"></p>
 <div id="calContextAccess"><p class="fine">Check only facilities you have confirmed at your destination.</p>
 <label class="cal-check"><input type="checkbox" name="pool"> Pool</label><label class="cal-check"><input type="checkbox" name="gymBike"> Stationary bike</label><label class="cal-check"><input type="checkbox" name="treadmill"> Treadmill</label><label class="cal-check"><input type="checkbox" name="outdoorRun"> Outdoor running route (check actual weather)</label><label class="cal-check"><input type="checkbox" name="strength"> Strength equipment</label></div>
-<div class="actions"><button type="submit" class="primary">Save date context</button><button type="button" id="calContextCancel">Clear context draft</button></div></form>
+<div class="actions"><button type="submit" class="primary">Save date context</button><button type="button" id="calContextCancel">Clear context draft</button></div><p id="calContextFormStatus" role="status"></p></form>
 <div id="calContextList"></div>
 <details><summary>Review calendar context with ChatGPT</summary><p class="fine">Optional separate request for authorized event context. Review the derived dates and classifications before importing. No private event text or IDs are stored.</p><button type="button" id="calCopyContext">Copy context request</button><label>Paste reviewed context JSON<textarea id="calContextPaste" rows="4"></textarea></label><button id="calContextPreview" type="button">Review date contexts</button><div id="calContextReview"></div></details>
 <p id="calContextStatus" role="status"></p>
@@ -71,10 +71,10 @@
 <details><summary>Pool and gym opening hours (optional)</summary><p class="fine">Blank facility schedule means unknown. If any hours are set for a facility, days without hours are unavailable.</p><div id="calendarFacilities"></div></details>
 <details><summary>Preparation, travel and recovery buffers</summary><div id="calendarBuffers"></div><label>Minimum minutes between workouts (except linked brick)<input name="spacing" type="number" min="0" max="360" required></label><label>Brick transition minutes<input name="transition" type="number" min="0" max="30" required></label></details>
 <button type="submit" class="primary">Save training preferences</button><p id="calPrefsStatus" role="status"></p></form></details>
-<details id="calendarBusy" class="recovery-section"><summary>Google Calendar availability and busy blocks</summary>
-<p>Use the connected Google Calendar in ChatGPT to retrieve only busy times. No titles, attendees, details or credentials are needed. The app does not directly sign in to Google.</p>
-<div class="actions"><button id="calCopyBusy" type="button">Copy availability request</button><button id="calBusyFileButton" type="button">Choose availability JSON</button><input id="calBusyFile" type="file" accept=".json,application/json" hidden></div>
-<label>Paste availability JSON <textarea id="calBusyPaste" rows="4"></textarea></label><button id="calBusyPreview" type="button">Review availability</button><p id="calImportStatus" role="status"></p><div id="calImportReview"></div>
+<details id="calendarBusy" class="recovery-section"><summary>Google Calendar availability, travel &amp; busy blocks</summary>
+<p>Copy one request into ChatGPT to retrieve busy times and identify travel dates, including Free events. Confirm facility access and review before importing. The app does not directly sign in to Google or store private event details.</p>
+<div class="actions"><button id="calCopyCombined" type="button" class="primary">Copy availability + travel request</button><button id="calCopyBusy" type="button">Copy availability request</button><button id="calBusyFileButton" type="button">Choose calendar JSON</button><input id="calBusyFile" type="file" accept=".json,application/json" hidden></div>
+<label>Paste calendar JSON (combined or availability only) <textarea id="calBusyPaste" rows="4"></textarea></label><button id="calBusyPreview" type="button">Review availability</button><p id="calImportStatus" role="status"></p><div id="calImportReview"></div>
 <form id="calManualForm" class="stacked"><h3>Add a private busy block</h3><label>Date<input name="date" type="date" required></label><div class="cal-pair"><label>Start<input name="start" type="time" required></label><label>End<input name="end" type="time" required></label></div><button type="submit">Save busy block</button></form>
 <div id="calManualList"></div><button id="calRemoveSnapshot" type="button">Remove imported availability</button>
 </details>

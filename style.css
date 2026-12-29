@@ -116,3 +116,14 @@ textarea{border-radius:10px;border:1px solid #9cb5a8;padding:10px;color:var(--in
 /* Calendar date/time controls must shrink within narrow iOS grid cells. */
 .cal-pair>*{min-width:0}.cal-pair input,.cal-pair select,#calContextForm input[type=date],#calManualForm input[type=date],#calProposal input[type=date],#calProposal input[type=time]{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
 .schedule-comparison{display:grid;gap:4px;overflow-wrap:anywhere}.schedule-comparison p{margin:4px 0}.schedule-date-move{font-size:.85rem;color:var(--ink);border:1px solid var(--accent);border-radius:6px;padding:6px 8px}.cal-option form{min-width:0}.cal-option input{max-width:100%;box-sizing:border-box}
+
+/* Stack native iOS date fields at phone widths; prevent intrinsic date controls
+   from extending beyond their label or colliding with adjacent inputs. */
+.cal-context-dates{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.cal-context-dates label,.cal-pair label{min-width:0;max-width:100%}
+.cal-context-dates input,.cal-pair input[type=date],.cal-pair input[type=time]{display:block;appearance:none;-webkit-appearance:none;box-sizing:border-box;width:100%;min-width:0;max-width:100%;text-align:start}
+.cal-context-dates input::-webkit-date-and-time-value,.cal-pair input::-webkit-date-and-time-value{min-height:1.25em;text-align:start}
+#calContextDateStatus:empty,#calContextFormStatus:empty{display:none}
+#calContextDateStatus{color:var(--ink);font-weight:650}
+@media(min-width:650px){.cal-context-dates{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:500px){#calManualForm .cal-pair{grid-template-columns:minmax(0,1fr)}}
