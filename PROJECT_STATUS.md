@@ -1,4 +1,12 @@
-# v0.6.3.1 — Calendar review corrective release (validated, awaiting deployment approval)
+# Current release — v0.6.3.1 deployed; iPhone acceptance pending
+
+- Owner authorized production deployment. [PR #10](https://github.com/adityawashere/triathlon-training-app/pull/10) merged the validated head `0bd76c70fa23254959f9b0882134d8003c6f394e` into main at `5bacc63c6522f989ed1a0de45d2d3b6b07ea0fa3`.
+- Final [branch validation](https://github.com/adityawashere/triathlon-training-app/actions/runs/52438115705) and [PR validation](https://github.com/adityawashere/triathlon-training-app/actions/runs/52438122089) succeeded in Chromium and WebKit, all 22 steps per browser job. [Production regression run](https://github.com/adityawashere/triathlon-training-app/actions/runs/52441551793) also succeeded in both engines, all 22 steps each. [GitHub Pages deploy](https://github.com/adityawashere/triathlon-training-app/actions/runs/52441550242) succeeded.
+- Independently opened the normal production URL and verified v0.6.3.1, Calendar, Travel & facilities, combined availability + travel import, and end-date correction (changing start to Jan 5 automatically advanced the earlier end). No changes saved during the live check. No Google Calendar events modified; no private data published.
+- Physical iPhone acceptance and actual calendar interpretation remain pending: [checklist](IPHONE_ACCEPTANCE_v0631.md). Existing storage keys retained; historical upgrade and backup restoration verified with test fixtures, not the user's personal device data. $0 additional expenditure. Do not begin next version until separately authorized.
+- This entry supersedes the pre-deployment status below. Documentation only; application files unchanged.
+
+# v0.6.3.1 — Pre-deployment validation record
 
 - Authorized after v0.6.3 iPhone acceptance. Branch calendar-review-v0.6.3.1 from accepted main 3b8e99e0990dfb640686203796382b95bfc922d2. Production stays v0.6.3 until explicit approval.
 - Combined calendar review via connected ChatGPT: authoritative Free/Busy plus independently covered derived travel/reminder dates, inclusive NY dates, user-selected facility confirmations, exact semantic duplicate prevention and overlapping-context review. No direct PWA Google sign-in, background synchronization, external writes or raw event data persistence. Existing contexts kept, including confirmed facilities. See [Scheduling guide](SCHEDULING_GUIDE.md).
