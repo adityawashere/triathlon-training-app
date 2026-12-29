@@ -1,4 +1,13 @@
-# v0.6.3.2 — Manual scheduling overrides (validated; awaiting deployment approval)
+# Current release — v0.6.3.2 deployed and accepted
+
+- Owner authorized production deployment. [PR #11](https://github.com/adityawashere/triathlon-training-app/pull/11) merged validated head `5b559c0e7488fa419a02f0fd6cbbdb1a0634face` into main at `7bd47006250d8ee2f5cd4a8048fb947bec566600`.
+- Final [pull request validation](https://github.com/adityawashere/triathlon-training-app/actions/runs/52537578113) and [branch validation](https://github.com/adityawashere/triathlon-training-app/actions/runs/52537569003) succeeded, all 24 steps per Chromium and WebKit job. [Post-merge regression](https://github.com/adityawashere/triathlon-training-app/actions/runs/52538563063) succeeded, all 24 steps per engine. [GitHub Pages deployment](https://github.com/adityawashere/triathlon-training-app/actions/runs/52538562113) succeeded. Independently opened the production URL and verified v0.6.3.2 and the Calendar screen; no personal data or calendar events were changed.
+- Physical iPhone acceptance: **PASSED (12/12)**, user-reported December 29, 2026; [checklist](IPHONE_ACCEPTANCE_v0632.md). The user confirms all checks passed, including data preservation, overrides, optimizer protection, undo, backup and offline persistence. Automated browser tests used synthetic fixtures.
+- Manual override placement may remain local if it overlaps imported busy time; ordinary Google Calendar export stays blocked pending separate conflict resolution. Strict automatic scheduling remains intact.
+- Additional expenditure: **$0**. Development is paused; **do not begin the next version until explicitly authorized by the owner**.
+- This entry supersedes the historical development and deployment records below. Documentation only; no application code or data schema changes.
+
+# v0.6.3.2 — Historical pre-deployment validation record
 
 - Authorized development following accepted v0.6.3.1; branch manual-overrides-v0.6.3.2 from ae8cdba01476b8d769400f30ee7daacb86816fba. Main remains accepted v0.6.3.1.
 - Manual exact-date/time editor offers a deliberately enabled, per-workout or pre-existing linked-group override with location selection, user confirmation of actual facility access and hours, specific constraint warnings, review and separate approval. Automatic suggestions retain their original strict constraints. Travel contexts, busy intervals, defaults, workout IDs and Google Calendar are unchanged by the override.
@@ -7,7 +16,7 @@
 - Local Node regression suite plus manual-override tests passed (synthetic fixtures). Application/test commit `ef7568483570e6f6b6219ba2a1c9abdb8d846028` **passed all 24 steps in each Chromium and WebKit job** in [branch validation 52537084550](https://github.com/adityawashere/triathlon-training-app/actions/runs/52537084550) and [PR validation 52537091883](https://github.com/adityawashere/triathlon-training-app/actions/runs/52537091883), including actual browser upgrade from accepted v0.6.3.1, historical upgrade paths, FIT/ZIP import, readiness, mobile widths 320/390/430/768px, dark contrast, stale-cache reproduction, strict scheduling, travel/context import, facility reconfirmation, declined/approved edits, optimizer protection, offline reload, backup restore in a fresh browser, and reversible protection. An early cached-release test retained the old expected version; corrected and rerun successfully. Local browser binaries unavailable; browser execution completed in GitHub Actions. [Draft PR #11](https://github.com/adityawashere/triathlon-training-app/pull/11) remains unmerged. Physical iPhone acceptance follows only after authorized deployment. This status update is documentation-only.
 - No new paid service, no expense, no production deploy, no later-version work. See [acceptance checklist](IPHONE_ACCEPTANCE_v0632.md).
 
-# Current release — v0.6.3.1 deployed and accepted
+# Previous release — v0.6.3.1 deployed and accepted
 
 - Owner authorized production deployment. [PR #10](https://github.com/adityawashere/triathlon-training-app/pull/10) merged the validated head `0bd76c70fa23254959f9b0882134d8003c6f394e` into main at `5bacc63c6522f989ed1a0de45d2d3b6b07ea0fa3`.
 - Final [branch validation](https://github.com/adityawashere/triathlon-training-app/actions/runs/52438115705) and [PR validation](https://github.com/adityawashere/triathlon-training-app/actions/runs/52438122089) succeeded in Chromium and WebKit, all 22 steps per browser job. [Production regression run](https://github.com/adityawashere/triathlon-training-app/actions/runs/52441551793) also succeeded in both engines, all 22 steps each. [GitHub Pages deploy](https://github.com/adityawashere/triathlon-training-app/actions/runs/52441550242) succeeded.
