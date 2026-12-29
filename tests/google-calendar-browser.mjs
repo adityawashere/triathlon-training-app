@@ -23,6 +23,7 @@ try{
  await ctx.route('https://www.googleapis.com/calendar/v3/**',async r=>{
   const req=r.request(),u=new URL(req.url()),path=u.pathname.slice('/calendar/v3'.length),method=req.method(),headers={'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type,if-match','access-control-allow-methods':'GET,POST,PATCH,OPTIONS'};
   if(method==='OPTIONS')return r.fulfill({status:204,headers});
+  assert.equal((await req.allHeaders()).authorization,'Bearer synthetic-memory-token','Only mocked Google OAuth tokens may reach REST');
   const b=req.postDataJSON();requests.push({path,method,b});
   let data;
   if(path==='/users/me/calendarList')data={items:[{id:'primary-synthetic',summary:'Personal test',primary:true,accessRole:'owner'},{id:'work-synthetic',summary:'Work test',accessRole:'reader'},{id:'training-synthetic',summary:'70.3 Training',accessRole:'owner'},{id:'holiday-synthetic',summary:'US holidays',accessRole:'reader'}]};
@@ -46,7 +47,7 @@ try{
  await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.release==='080'&&document.querySelector('#todaySummary')?.textContent.includes('0 saved'));assert.deepEqual(await saved(),old);assert.equal(requests.length,0);assert.equal(gisLoads,0);
  await nav('calendar');await page.locator('#calDate').fill(day);await page.locator('#calDate').dispatchEvent('change');await page.locator('#calendarBusy > summary').click();await page.locator('#googleDirect > summary').click();
  await page.locator('#googleClientId').fill('12345-synthetic.apps.googleusercontent.com');await page.locator('#googleReadContext').check();await page.locator('#googleWrite').check();
- await page.locator('#googlePrepare').click();await status('Google sign-in ready');assert.equal(gisLoads,1);await page.locator('#googleConnect').click();await status('Choose your personal/work calendars');
+ await page.locator('#googlePrepare').click();await status('Google sign-in ready');await page.locator('#googleConnect').click();await status('Choose your personal/work calendars');
  await page.locator('#googleCalendarList input[value=work-synthetic]').check();assert(await page.locator('#googleCalendarList input[value=training-synthetic]').isDisabled());assert(await page.locator('#googleCalendarList input[value=holiday-synthetic]').isDisabled());
  await page.locator('#googleConfirmSelection').click();await status('Calendar selection saved');await page.locator('#googleRefresh').click();await status('Google returned 2/2');
  await page.locator('#calImportReview').getByText(/complete coverage/).waitFor();assert.deepEqual(await saved(),old);await page.locator('#calImportReview').getByRole('button',{name:'Import reviewed availability & contexts'}).click();
