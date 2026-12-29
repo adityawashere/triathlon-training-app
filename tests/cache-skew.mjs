@@ -40,7 +40,7 @@ try{
  assert.ok(stale>0);console.log('REPRODUCED: v0.6 header, selected Calendar, blank calendar panel using stale v0.5 modules');
  for(const file of readdirSync(root)){if(/\.(mjs|js|html|css|webmanifest|fit|zip)$/.test(file))cpSync(join(root,file),join(live,file));}
  const before=stale;await page.reload({waitUntil:'networkidle'});await page.waitForFunction(()=>document.querySelector('#todaySummary')?.textContent.includes('1 saved'));
- assert.match(await page.locator('.private').textContent(),/v0\.6\.3\.1/);
+ assert.match(await page.locator('.private').textContent(),/v0\.6\.3\.2/);
  assert.ok(await page.locator('#appBootStatus').isHidden());
  assert.deepEqual(await page.evaluate(()=>({profile:localStorage.getItem('triathlon-profile'),plan:localStorage.getItem('triathlon-plan-v04')})),saved);
  await nav('calendar');assert.ok(await page.locator('#calendar').isVisible());assert.equal(await page.locator('#calGrid .cal-day').count(),7);

@@ -54,4 +54,20 @@ assert.throws(()=>manual(fri,'18:00',true,oc,[...plan,bike]),/Overlaps another t
 const past={...ctx,today:fri,now:cal.wallTime(fri,1200)};assert.throws(()=>manual(fri,'18:00',true,c,plan,past),/past/);
 const legacy=cal.cleanCalendar({...cal.emptyCalendar(),snapshot,contexts:c.contexts});
 const oldOption=manual(fri,'18:00',true,legacy);const oldApplied=cal.applyPlacement(plan,legacy,swim.id,oldOption,ctx);assert.ok(cal.conflictFor(oldApplied.plan,oldApplied.calendar,oldApplied.plan[0],now).manual);
+// Confirming actual access for the one workout does not add a travel-wide permission.
+assert.equal(next.calendar.contexts[0].access.pool,false);
+const clearBusy=cal.cleanCalendar({...next.calendar,snapshot:{...snapshot,busy:[]}});
+assert.equal(cal.publication(next.plan,clearBusy,cleanProfile({}),mon,dayAdd(mon,6),{now}).events.length,1);
+const shorter=cal.manualPlacement(plan,c,swim.id,fri,'18:00',ctx,swim.minutes-5,false,['gym'],true);
+assert.equal(cal.applyPlacement(plan,c,swim.id,shorter,ctx).plan[0].minutes,swim.minutes-5);
+assert.throws(()=>cal.manualPlacement(plan,c,swim.id,fri,'18:00',ctx,swim.minutes+5,false,['gym'],true),/duration/);
+// Linked brick is one explicit reviewed group, with both assignments protected.
+const saturday=dayAdd(mon,5),ride={...bike,date:saturday,minutes:40,kind:'bike-aerobic'},run={...base.find(s=>s.sport==='running'),date:saturday,minutes:10,kind:'run-easy',brick:true};
+const brick=[ride,run],blank=cal.cleanCalendar({...cal.emptyCalendar(),logistics:c.logistics});
+const brickOption=cal.manualPlacement(brick,blank,ride.id,saturday,'18:00',ctx,false,false,['home','gym'],true);
+const brickSaved=cal.applyPlacement(brick,blank,ride.id,brickOption,ctx);
+assert.equal(brickSaved.calendar.assignments.length,2);assert.ok(brickSaved.calendar.assignments.every(a=>a.manualOverride));
+assert.ok(brickSaved.calendar.assignments.every(a=>cal.conflictFor(brickSaved.plan,brickSaved.calendar,brickSaved.plan.find(s=>s.id===a.id),now).conflicts.length===0));
+assert.equal(cal.weekProposal(brickSaved.plan,brickSaved.calendar,saturday,{...ctx,mode:'optimize'}).options.length,0);
+assert.equal(cal.removeOverrideProtection(brickSaved.plan,brickSaved.calendar,run.id).assignments.filter(a=>a.manualOverride).length,0);
 console.log('PASS: deliberate overrides, strict automation, revalidation, new conflicts, protected optimizer, overlap/readiness/lock/race guards, undo, legacy mode and backup.');
