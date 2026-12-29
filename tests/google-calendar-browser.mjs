@@ -19,12 +19,11 @@ try{
  browser=await (process.env.BROWSER_ENGINE==='webkit'?webkit:chromium).launch(process.env.BROWSER_EXECUTABLE_PATH?{executablePath:process.env.BROWSER_EXECUTABLE_PATH,args:['--no-sandbox']}:{});const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:'America/New_York',acceptDownloads:true});
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e)});page.on('dialog',d=>d.accept());
  let requests=[],written=[],events=[],partial=false,gisLoads=0;const day=dayAdd(monday(localDay()),7),last=dayAdd(day,6);
- await ctx.route('https://accounts.google.com/gsi/client',r=>{gisLoads++;return r.fulfill({contentType:'application/javascript',body:"window.google={accounts:{oauth2:{initTokenClient:c=>({requestAccessToken:()=>setTimeout(()=>c.callback({access_token:'synthetic-memory-token',expires_in:3600,scope:c.scope}),0)})}}};"});});
- await ctx.route('https://www.googleapis.com/calendar/v3/**',async r=>{
-  const req=r.request(),u=new URL(req.url()),path=u.pathname.slice('/calendar/v3'.length),method=req.method(),headers={'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type,if-match','access-control-allow-methods':'GET,POST,PATCH,OPTIONS'};
-  if(method==='OPTIONS')return r.fulfill({status:204,headers});
-  assert.equal((await req.allHeaders()).authorization,'Bearer synthetic-memory-token','Only mocked Google OAuth tokens may reach REST');
-  const b=req.postDataJSON();requests.push({path,method,b});
+ const mockGIS="window.google={accounts:{oauth2:{initTokenClient:c=>({requestAccessToken:()=>setTimeout(()=>c.callback({access_token:'synthetic-memory-token',expires_in:3600,scope:c.scope}),0)})}}};";
+ const respond=({url,method,authorization,b})=>{
+  const u=new URL(url),path=u.pathname.slice('/calendar/v3'.length);
+  assert.equal(authorization,'Bearer synthetic-memory-token','Only mocked Google OAuth tokens may reach REST');
+  requests.push({path,method,b});
   let data;
   if(path==='/users/me/calendarList')data={items:[{id:'primary-synthetic',summary:'Personal test',primary:true,accessRole:'owner'},{id:'work-synthetic',summary:'Work test',accessRole:'reader'},{id:'training-synthetic',summary:'70.3 Training',accessRole:'owner'},{id:'holiday-synthetic',summary:'US holidays',accessRole:'reader'}]};
   else if(path==='/freeBusy'){assert(!b.items.some(i=>['training-synthetic','holiday-synthetic'].includes(i.id)));data={calendars:Object.fromEntries(b.items.map(i=>[i.id,partial&&i.id==='work-synthetic'?{errors:[{reason:'forbidden'}]}:{busy:[]}]))};}
@@ -34,8 +33,44 @@ try{
   else if(path==='/calendars/training-synthetic/events'&&method==='POST'){written.push({method,b});const e={...b,status:'confirmed',etag:'test-etag',organizer:{self:true}};events.push(e);data=e;}
   else if(path.startsWith('/calendars/training-synthetic/events/')&&method==='GET')data=events.find(e=>path.endsWith('/'+e.id));
   else throw Error('unexpected network '+method+' '+path);
-  return r.fulfill({json:data,headers});
- });
+  return data;
+ };
+ // WebKit can bypass Playwright network routes for SW-controlled pages.
+ // Install a narrowly scoped test double before app boot. Keep Chromium's
+ // network interception to exercise the real CSP and HTTP request path.
+ if(process.env.BROWSER_ENGINE==='webkit'){
+  await ctx.exposeBinding('__testGISLoaded',()=>{gisLoads++;});
+  await ctx.exposeBinding('__testCalendarAPI',(_source,request)=>respond(request));
+  await ctx.addInitScript(()=>{
+   const nativeAppend=HTMLHeadElement.prototype.append,nativeFetch=window.fetch.bind(window);
+   HTMLHeadElement.prototype.append=function(...nodes){
+    const keep=[];
+    for(const node of nodes){
+     if(node instanceof HTMLScriptElement&&node.src==='https://accounts.google.com/gsi/client'){
+      window.google={accounts:{oauth2:{initTokenClient:c=>({requestAccessToken:()=>setTimeout(()=>c.callback({access_token:'synthetic-memory-token',expires_in:3600,scope:c.scope}),0)})}}};
+      window.__testGISLoaded().then(()=>node.dispatchEvent(new Event('load')));
+     }else keep.push(node);
+    }
+    if(keep.length)nativeAppend.apply(this,keep);
+   };
+   window.fetch=async(input,init)=>{
+    const url=new URL(input instanceof Request?input.url:String(input),location.href);
+    if(url.origin==='https://www.googleapis.com'&&url.pathname.startsWith('/calendar/v3/')){
+     const h=new Headers(init?.headers),data=await window.__testCalendarAPI({url:url.href,method:init?.method||'GET',authorization:h.get('authorization'),b:init?.body?JSON.parse(init.body):null});
+     return new Response(JSON.stringify(data),{status:200,headers:{'content-type':'application/json'}});
+    }
+    return nativeFetch(input,init);
+   };
+  });
+ }else{
+  await ctx.route('https://accounts.google.com/gsi/client',r=>{gisLoads++;return r.fulfill({contentType:'application/javascript',body:mockGIS});});
+  await ctx.route('https://www.googleapis.com/calendar/v3/**',async r=>{
+   const req=r.request(),method=req.method(),headers={'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type,if-match','access-control-allow-methods':'GET,POST,PATCH,OPTIONS'};
+   if(method==='OPTIONS')return r.fulfill({status:204,headers});
+   const data=respond({url:req.url(),method,authorization:(await req.allHeaders()).authorization,b:req.postDataJSON()});
+   return r.fulfill({json:data,headers});
+  });
+ }
  const nav=t=>page.locator('nav [data-tab='+t+']').click(),status=async t=>{try{await page.waitForFunction(t=>document.querySelector('#googleStatus')?.textContent.includes(t),t);}catch(e){console.error('Google status waiting for',t,await page.locator('#googleStatus').textContent(),'API',requests.map(x=>[x.path,x.method]),'GIS loaded',gisLoads);throw e;}};
  const plan=makePlan(day),s=plan[0],calendar=emptyCalendar(),profile={ftp:'150'},nutrition=emptyNutrition();calendar.assignments=[{id:s.id,date:s.date,start:iso(wallTime(s.date,390)),minutes:s.minutes}];
  const keys=['triathlon-plan-v04','triathlon-profile','triathlon-calendar-v06','triathlon-recovery-v05','triathlon-nutrition-v07'];
@@ -47,7 +82,7 @@ try{
  await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.release==='080'&&document.querySelector('#todaySummary')?.textContent.includes('0 saved'));assert.deepEqual(await saved(),old);assert.equal(requests.length,0);assert.equal(gisLoads,0);
  await nav('calendar');await page.locator('#calDate').fill(day);await page.locator('#calDate').dispatchEvent('change');await page.locator('#calendarBusy > summary').click();await page.locator('#googleDirect > summary').click();
  await page.locator('#googleClientId').fill('12345-synthetic.apps.googleusercontent.com');await page.locator('#googleReadContext').check();await page.locator('#googleWrite').check();
- await page.locator('#googlePrepare').click();await status('Google sign-in ready');await page.locator('#googleConnect').click();await status('Choose your personal/work calendars');
+ await page.locator('#googlePrepare').click();await status('Google sign-in ready');assert.equal(gisLoads,1);await page.locator('#googleConnect').click();await status('Choose your personal/work calendars');
  await page.locator('#googleCalendarList input[value=work-synthetic]').check();assert(await page.locator('#googleCalendarList input[value=training-synthetic]').isDisabled());assert(await page.locator('#googleCalendarList input[value=holiday-synthetic]').isDisabled());
  await page.locator('#googleConfirmSelection').click();await status('Calendar selection saved');await page.locator('#googleRefresh').click();await status('Google returned 2/2');
  await page.locator('#calImportReview').getByText(/complete coverage/).waitFor();assert.deepEqual(await saved(),old);await page.locator('#calImportReview').getByRole('button',{name:'Import reviewed availability & contexts'}).click();
