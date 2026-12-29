@@ -79,7 +79,7 @@ async function sync({automatic=false}={}){
  finally{if(generation===seq){pending=false;setControls();}}
 }
 function loadGIS(){
- if(globalThis.google?.accounts?.oauth2){ready=true;setControls();return;}
+ if(globalThis.google?.accounts?.oauth2){ready=true;status('Google sign-in ready. Tap Connect to Google.');setControls();return;}
  const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;
  script.onload=()=>{ready=!!globalThis.google?.accounts?.oauth2;status(ready?'Google sign-in ready. Tap Connect to Google.':'Google sign-in unavailable. Use manual import.');setControls();};
  script.onerror=()=>{status('Google sign-in could not load. Keep manual import; retry Prepare connection when online.');script.remove();};
